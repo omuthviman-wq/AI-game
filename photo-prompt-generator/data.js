@@ -872,6 +872,10 @@ const SNAP_NG = {
   mood: ['ファッションエディトリアル'],
 };
 C(['device'], s => !MODE.snap || ['phone', 'oldphone'].includes(s.device.g));
+/* スマホのカメラで撮れる縦横比（4:3・16:9・1:1 とその縦向き） */
+const PHONE_AR = ['1:1', '3:4', '4:3', '9:16', '16:9'];
+C(['aspect'], s => !MODE.snap || PHONE_AR.includes(s.aspect.id));
+C(['aspect', 'device'], s => !['phone', 'oldphone'].includes(s.device.g) || PHONE_AR.includes(s.aspect.id));
 C(['relation'], s => !MODE.snap || !SNAP_NG.relation.includes(s.relation.id));
 C(['mood'], s => !MODE.snap || !SNAP_NG.mood.includes(s.mood.id));
 
