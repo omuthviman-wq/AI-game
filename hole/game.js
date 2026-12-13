@@ -18,10 +18,14 @@ const radiusFor = score => 0.9 + 0.14 * Math.sqrt(score);
 
 // ================= レンダラー =================
 const canvas = $('c');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, stencil: true });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+// スマホ(タッチ端末)は最初から「省エネ」モード
+const IS_MOBILE = window.matchMedia('(pointer:coarse)').matches;
+let eco = IS_MOBILE;
+try { const q = localStorage.getItem('marunomi_eco'); if (q !== null) eco = q === '1'; } catch (e) { /* なくても動く */ }
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: !IS_MOBILE, stencil: true, powerPreference: 'low-power' });
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = THREE.PCFShadowMap;
+renderer.shadowMap.autoUpdate = false;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xbfe3ff);
@@ -32,7 +36,17 @@ const hemi = new THREE.HemisphereLight(0xffffff, 0x9aa6b8, 1.6);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff4e0, 2.4);
 sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+function applyQuality() {
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, eco ? 1.25 : 2));
+  const size = eco ? 1024 : 2048;
+  if (sun.shadow.mapSize.x !== size) {
+    sun.shadow.mapSize.set(size, size);
+    if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; }
+  }
+  const b = document.getElementById('eco');
+  if (b) b.textContent = eco ? '🔋' : '✨';
+  resize();
+}
 sun.shadow.bias = -0.0005;
 sun.shadow.normalBias = 0.02;
 scene.add(sun, sun.target);
@@ -45,7 +59,7 @@ function resize() {
   camera.updateProjectionMatrix();
 }
 window.addEventListener('resize', resize);
-resize();
+applyQuality();
 
 // ================= ジオメトリ組み立て =================
 const objMat = new THREE.MeshLambertMaterial({ vertexColors: true });
@@ -103,7 +117,7 @@ const CAR_COLORS = ['#e8453c', '#2f7de1', '#f5c518', '#f4f4f4', '#2b2b2b', '#36b
 const TYPES = {
   person: v => ({
     r: 0.3, h: 1.3, pts: 1,
-    geo: cached('person' + v, () => {
+    geo: cached('person' + (v % 24), () => {
       const s = SHIRTS[v % SHIRTS.length], p = PANTS[v % PANTS.length], k = SKINS[v % SKINS.length];
       return [box(0.34, 0.5, 0.22, p), box(0.44, 0.48, 0.28, s, 0, 0.5), box(0.3, 0.3, 0.3, k, 0, 0.98), box(0.32, 0.1, 0.32, v % 3 ? '#3a2a1e' : '#e8c35a', 0, 1.24)];
     })
@@ -113,20 +127,20 @@ const TYPES = {
   bin: () => ({ r: 0.3, h: 0.8, pts: 2, geo: cached('bin', () => [cyl(0.27, 0.24, 0.72, '#3c8d5a'), cyl(0.3, 0.3, 0.08, '#2c6b43', 0, 0.72)]) }),
   crate: v => ({
     r: 0.4, h: 0.6, pts: 2,
-    geo: cached('crate' + v, () => [box(0.75, 0.45, 0.55, '#b07a45'), box(0.65, 0.14, 0.45, ['#ff4d4d', '#ffb02e', '#7bd651', '#ffe14d'][v % 4], 0, 0.45)])
+    geo: cached('crate' + (v % 4), () => [box(0.75, 0.45, 0.55, '#b07a45'), box(0.65, 0.14, 0.45, ['#ff4d4d', '#ffb02e', '#7bd651', '#ffe14d'][v % 4], 0, 0.45)])
   }),
   lamp: () => ({ r: 0.25, h: 3.4, pts: 2, geo: cached('lamp', () => [cyl(0.2, 0.24, 0.2, '#454a55'), cyl(0.07, 0.07, 3.1, '#454a55', 0, 0.2), box(0.7, 0.12, 0.25, '#454a55', 0.28, 3.2), box(0.4, 0.08, 0.2, '#fff6c2', 0.42, 3.13)]) }),
   bench: () => ({ r: 0.85, h: 0.9, pts: 3, geo: cached('bench', () => [box(1.6, 0.1, 0.5, '#b5773e', 0, 0.42), box(1.6, 0.35, 0.08, '#b5773e', 0, 0.55, -0.22), box(0.08, 0.42, 0.45, '#3d3d3d', -0.65), box(0.08, 0.42, 0.45, '#3d3d3d', 0.65)]) }),
-  vending: v => ({ r: 0.6, h: 1.9, pts: 5, geo: cached('vend' + v, () => [box(0.95, 1.85, 0.75, ['#e53935', '#1e88e5', '#f5f5f5'][v % 3]), box(0.7, 1.0, 0.05, '#cfe8ff', 0, 0.6, 0.38), box(0.3, 0.12, 0.05, '#222', 0, 0.25, 0.38)]) }),
+  vending: v => ({ r: 0.6, h: 1.9, pts: 5, geo: cached('vend' + (v % 3), () => [box(0.95, 1.85, 0.75, ['#e53935', '#1e88e5', '#f5f5f5'][v % 3]), box(0.7, 1.0, 0.05, '#cfe8ff', 0, 0.6, 0.38), box(0.3, 0.12, 0.05, '#222', 0, 0.25, 0.38)]) }),
   tree: v => ({
     r: 1.0, h: 3.2, pts: 5,
-    geo: cached('tree' + v, () => v % 2
+    geo: cached('tree' + (v % 2), () => v % 2
       ? [cyl(0.16, 0.2, 1.3, '#8a5a32'), ball(1.0, '#4fae4a', 0, 2.1, 0, 1), ball(0.6, '#62c45a', 0.3, 2.7, 0.2, 0)]
       : [cyl(0.16, 0.2, 0.8, '#8a5a32'), cone(1.0, 1.6, '#3f9a52', 0, 0.7), cone(0.75, 1.3, '#4fb662', 0, 1.6)])
   }),
   car: v => ({
     r: 1.85, h: 1.55, pts: 15,
-    geo: cached('car' + v, () => {
+    geo: cached('car' + (v % 8), () => {
       const c = CAR_COLORS[v % CAR_COLORS.length];
       const p = [box(3.6, 0.7, 1.7, c, 0, 0.3), box(2.0, 0.6, 1.5, c, -0.2, 1.0), box(2.05, 0.45, 1.55, '#bfe4ff', -0.2, 1.05), box(0.08, 0.2, 1.4, '#fff7b0', 1.8, 0.65)];
       for (const [x, z] of [[1.1, 0.8], [-1.1, 0.8], [1.1, -0.8], [-1.1, -0.8]]) p.push(part(new THREE.CylinderGeometry(0.32, 0.32, 0.25, 10).rotateX(Math.PI / 2), '#222', x, 0.32, z, 0));
@@ -135,7 +149,7 @@ const TYPES = {
   }),
   bus: v => ({
     r: 3.6, h: 3.0, pts: 45,
-    geo: cached('bus' + v, () => {
+    geo: cached('bus' + (v % 3), () => {
       const c = ['#ffb300', '#2e9cf0', '#e94b4b'][v % 3];
       const p = [box(7.2, 2.3, 2.3, c, 0, 0.4), box(7.25, 0.7, 2.35, '#cfe8ff', 0, 1.5), box(7.0, 0.12, 2.1, '#f2f2f2', 0, 2.7)];
       for (const [x, z] of [[2.5, 1.1], [-2.5, 1.1], [2.5, -1.1], [-2.5, -1.1]]) p.push(part(new THREE.CylinderGeometry(0.45, 0.45, 0.3, 10).rotateX(Math.PI / 2), '#222', x, 0.45, z, 0));
@@ -145,7 +159,7 @@ const TYPES = {
   fountain: () => ({ r: 2.2, h: 2.4, pts: 35, geo: cached('fountain', () => [cyl(2.2, 2.3, 0.6, '#b9bcc4', 0, 0, 0, 20), cyl(1.9, 1.9, 0.05, '#5fc6ff', 0, 0.58, 0, 20), cyl(0.3, 0.4, 1.5, '#b9bcc4', 0, 0.6), cyl(0.9, 0.7, 0.25, '#b9bcc4', 0, 1.9, 0, 14), ball(0.35, '#9fe0ff', 0, 2.3, 0, 1)]) }),
   house: v => ({
     r: 2.6, h: 5.2, pts: 70,
-    geo: cached('house' + v, () => {
+    geo: cached('house' + (v % 4), () => {
       const wall = ['#fff1d6', '#ffd9d9', '#d9ecff', '#e7f7d4'][v % 4], roof = ['#d9534f', '#4b6fb5', '#6b4f3a', '#2f8f5b'][v % 4];
       return [box(4.4, 3.0, 4.4, wall), cone(3.5, 2.2, roof, 0, 3.0, 0, 4, Math.PI / 4), box(0.9, 1.6, 0.1, '#8a5a32', 0, 0, 2.22),
         box(0.9, 0.8, 0.1, '#bfe4ff', -1.3, 1.4, 2.22), box(0.9, 0.8, 0.1, '#bfe4ff', 1.3, 1.4, 2.22), box(0.1, 0.8, 0.9, '#bfe4ff', 2.22, 1.4, 0), box(0.1, 0.8, 0.9, '#bfe4ff', -2.22, 1.4, 0),
@@ -253,24 +267,64 @@ let solids = [];    // 人がすり抜けない大きいモノ
 let holes = [];
 let player = null;
 
+// 建物(半透明にするもの)だけ普通のメッシュ。それ以外は同じ形をまとめて InstancedMesh で一度に描く
+let instGroups = [];
 function addObj(type, x, z, opts = {}) {
   const def = TYPES[type](opts.v || 0, opts.w, opts.h);
-  const mesh = new THREE.Mesh(def.geo, objMat);
   const ry = opts.ry ?? Math.random() * Math.PI * 2;
+  let mesh;
+  if (opts.solid) {
+    mesh = new THREE.Mesh(def.geo, objMat);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
+  } else {
+    mesh = new THREE.Object3D(); // 位置計算用(描画はインスタンスで)
+  }
   mesh.position.set(x, 0, z);
   mesh.rotation.y = ry;
-  mesh.castShadow = true;
-  mesh.receiveShadow = def.r > 1.5;
-  scene.add(mesh);
-  const o = { type, mesh, x, z, ry, r: def.r, h: def.h, pts: def.pts, alive: true, falling: null, walk: null, drive: null };
+  const o = { type, mesh, geo: def.geo, im: null, idx: -1, x, z, ry, r: def.r, h: def.h, pts: def.pts, alive: true, falling: null, walk: null, drive: null };
   if (type === 'person') o.walk = { a: Math.random() * Math.PI * 2, sp: rnd(0.9, 1.5), t: rnd(1, 4), flee: 0 };
   if (opts.solid) { o.half = opts.solid; solids.push(o); }
   objects.push(o);
   return o;
 }
 
+function buildInstances() {
+  const groups = new Map();
+  for (const o of objects) {
+    if (o.half) continue;
+    if (!groups.has(o.geo)) groups.set(o.geo, []);
+    groups.get(o.geo).push(o);
+  }
+  for (const [geo, list] of groups) {
+    const im = new THREE.InstancedMesh(geo, objMat, list.length);
+    im.frustumCulled = false;
+    im.castShadow = true;
+    im.receiveShadow = list[0].r > 1.5;
+    im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    list.forEach((o, i) => { o.im = im; o.idx = i; o.mesh.updateMatrix(); im.setMatrixAt(i, o.mesh.matrix); });
+    scene.add(im);
+    instGroups.push(im);
+  }
+}
+// 動いたモノの位置をインスタンスへ反映
+function sync(o) {
+  if (!o.im) return;
+  o.mesh.updateMatrix();
+  o.im.setMatrixAt(o.idx, o.mesh.matrix);
+  o.im.instanceMatrix.needsUpdate = true;
+}
+const hiddenMatrix = new THREE.Matrix4().makeScale(0, 0, 0);
+function removeObj(o) {
+  if (o.im) { o.im.setMatrixAt(o.idx, hiddenMatrix); o.im.instanceMatrix.needsUpdate = true; }
+  else scene.remove(o.mesh);
+}
+
 function clearWorld() {
-  for (const o of objects) scene.remove(o.mesh);
+  for (const o of objects) if (!o.im) scene.remove(o.mesh);
+  for (const im of instGroups) { scene.remove(im); im.dispose(); }
+  instGroups = [];
   for (const h of holes) h.dispose();
   objects = []; solids = []; holes = [];
   $('labels').innerHTML = '';
@@ -393,6 +447,9 @@ function buildWorld() {
   }
 
   // 穴たち
+  buildInstances();
+  shadowDirty = true;
+
   player = new Hole(playerName, playerColor, true);
   player.spawn(0, 5);
   holes.push(player);
@@ -693,7 +750,9 @@ function updateObjects(dt) {
       axis.set(f.ax, 0, f.az);
       q1.setFromAxisAngle(axis, f.ang); q2.setFromAxisAngle(upY, o.ry);
       o.mesh.quaternion.copy(q1).multiply(q2);
-      if (f.y < -(o.h + o.r * 1.5 + 1) || f.y < -h.r * HOLE_DEPTH - 1) { scene.remove(o.mesh); objects.splice(i, 1); }
+      sync(o);
+      shadowDirty = true;
+      if (f.y < -(o.h + o.r * 1.5 + 1) || f.y < -h.r * HOLE_DEPTH - 1) { removeObj(o); objects.splice(i, 1); }
       continue;
     }
     if (o.walk) {
@@ -718,11 +777,13 @@ function updateObjects(dt) {
       o.ry = -w.a + Math.PI / 2;
       o.mesh.position.set(o.x, Math.abs(Math.sin(performance.now() * 0.012 + i)) * 0.06, o.z);
       o.mesh.rotation.y = o.ry;
+      sync(o);
     } else if (o.drive) {
       const dv = o.drive;
       if (dv.alongX) { o.x += dv.dir * dv.sp * dt; if (o.x > HALF + 4) o.x = -HALF - 4; if (o.x < -HALF - 4) o.x = HALF + 4; }
       else { o.z += dv.dir * dv.sp * dt; if (o.z > HALF + 4) o.z = -HALF - 4; if (o.z < -HALF - 4) o.z = HALF + 4; }
       o.mesh.position.set(o.x, 0, o.z);
+      sync(o);
     }
     // 穴に落ちるか判定
     for (const h of holes) {
@@ -863,11 +924,12 @@ function updateLabels() {
   }
 }
 
+const hudCache = { t: -1, s: -1 };
+
 function updateHud(dt) {
   const t = Math.max(0, Math.ceil(timeLeft));
-  $('timer').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`;
-  $('timer').classList.toggle('hurry', timeLeft <= 10);
-  $('score').textContent = player.score.toLocaleString();
+  if (t !== hudCache.t) { hudCache.t = t; $('timer').textContent = `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; $('timer').classList.toggle('hurry', timeLeft <= 10); }
+  if (player.score !== hudCache.s) { hudCache.s = player.score; $('score').textContent = player.score.toLocaleString(); }
   const lv = levelOf(player.score);
   const a = LV_TABLE[lv], b = LV_TABLE[lv + 1];
   $('lvfill').style.width = (b ? Math.min(100, (player.score - a) / (b - a) * 100) : 100) + '%';
@@ -927,11 +989,19 @@ function updateCamera(dt, t) {
 
 // ================= ループ =================
 const clock = new THREE.Clock();
-function frame() {
+let lastFrame = 0, frameNo = 0, shadowDirty = true;
+function frame(ts) {
   requestAnimationFrame(frame);
-  const dt = Math.min(clock.getDelta(), 1 / 20);
+  // 省エネモードは 30fps、タイトル・結果画面は 20fps に抑える
+  const fps = state !== 'play' ? 20 : eco ? 30 : 60;
+  if (ts - lastFrame < 1000 / fps - 3) return;
+  lastFrame = ts;
+  const dt = Math.min(clock.getDelta(), 1 / 15);
   const t = clock.elapsedTime;
   step(dt, t);
+  // 影は毎フレームではなく間引いて更新(省エネは3回に1回)
+  frameNo++;
+  if (frameNo % (eco ? 3 : 2) === 0 || shadowDirty) { renderer.shadowMap.needsUpdate = true; shadowDirty = false; }
   renderer.render(scene, camera);
 }
 function step(dt, t) {
@@ -1000,8 +1070,13 @@ $('mute').textContent = muted ? '🔇' : '🔊';
 buildWorld();
 // タイトル背景では穴を隠す
 for (const h of holes) { h.alive = false; h.respawn = 1e9; h.group.visible = false; }
-frame();
+requestAnimationFrame(frame);
+$('eco').addEventListener('pointerdown', e => {
+  e.stopPropagation(); eco = !eco;
+  try { localStorage.setItem('marunomi_eco', eco ? '1' : '0'); } catch (err) { /* なくても動く */ }
+  applyQuality(); centerMsg(eco ? '省エネモード' : 'きれいモード', 1);
+});
 
 // テスト用のフック
-window.__game = { step: (dt, n) => { for (let i = 0; i < n; i++) step(dt, clock.elapsedTime); }, get holes() { return holes; }, get state() { return state; }, get objects() { return objects; }, set timeLeft(v) { timeLeft = v; } };
+window.__game = { info: () => ({ ...renderer.info.render }), step: (dt, n) => { for (let i = 0; i < n; i++) step(dt, clock.elapsedTime); }, get holes() { return holes; }, get state() { return state; }, get objects() { return objects; }, set timeLeft(v) { timeLeft = v; } };
 })();
