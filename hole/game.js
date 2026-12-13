@@ -796,8 +796,18 @@ function updateObjects(dt) {
   }
 }
 
+// プレイヤーとの差に応じたライバルの本気度(独走しすぎないように)
+//  2: ふつう  1: ちょっと先行(少し遅い)  0: 大差で先行(遅い・大物を狙わない)
+function botEffort(h) {
+  const ps = player.score;
+  if (h.score > ps * 1.35 + 60) return 0;
+  if (h.score > ps * 1.1 + 30) return 1;
+  return 2;
+}
+
 function botThink(h) {
   const ai = h.ai;
+  const effort = botEffort(h);
   // 大きい穴から逃げる
   for (const o of holes) {
     if (o === h || !o.alive || o.dying) continue;
@@ -809,13 +819,22 @@ function botThink(h) {
   // 小さい穴を追いかける
   let best = null, bestV = 0;
   for (const o of holes) {
-    if (o === h || !o.alive || o.dying || o.inv > 0) continue;
+    if (effort === 0 || o === h || !o.alive || o.dying || o.inv > 0) continue;
     const d = Math.hypot(o.x - h.x, o.z - h.z);
     if (h.r > o.r * 1.3 && d < h.r + 8) { const val = (o.score * 0.2 + 10) / (d + 3); if (val > bestV) { bestV = val; best = o; } }
   }
-  // 食べられるモノ
+  // 大差で先行中は、近くをふらふら散歩するだけ
+  if (effort === 0 && !best) {
+    ai.mode = 'wander';
+    ai.tx = Math.max(-72, Math.min(72, h.x + rnd(-18, 18)));
+    ai.tz = Math.max(-72, Math.min(72, h.z + rnd(-18, 18)));
+    ai.t = rnd(1.5, 3);
+    return;
+  }
+  // 食べられるモノ(先行中は小物だけ)
+  const maxPts = effort === 2 ? Infinity : 15;
   for (const o of objects) {
-    if (o.falling || o.r >= h.r * 0.88) continue;
+    if (o.falling || o.r >= h.r * 0.88 || o.pts > maxPts) continue;
     const dx = o.x - h.x, dz = o.z - h.z;
     if (Math.abs(dx) > 35 || Math.abs(dz) > 35) continue;
     const dist = Math.hypot(dx, dz);
@@ -859,10 +878,10 @@ function updateHoles(dt) {
       if (l < 0.3) { dx = dz = 0; } else { const s = Math.min(1, l / 2); dx = dx / l * s; dz = dz / l * s; }
     }
     // ライバルが独走しすぎないように、プレイヤーより大きく引き離したら少し遅くなる
-    const lead = !h.isPlayer && h.score > player.score * 1.8 + 120;
+    const effort = h.isPlayer ? 2 : botEffort(h);
     // 大きくなるほど遅くなる
     const base = 10 / (1 + (h.r - 0.9) * 0.11);
-    const speed = base * (h.isPlayer ? 1 : lead ? 0.62 : 0.85);
+    const speed = base * (h.isPlayer ? 1 : [0.5, 0.68, 0.85][effort]) * (h.simMul || 1);
     const acc = 1 - Math.exp(-dt * 10);
     h.vx += (dx * speed - h.vx) * acc; h.vz += (dz * speed - h.vz) * acc;
     h.x += h.vx * dt; h.z += h.vz * dt;
