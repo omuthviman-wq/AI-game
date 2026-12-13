@@ -35,6 +35,7 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.primary:hover:not(:disabled) { background: #ad4560; }
 button.ghost { background: transparent; }
 button.danger { color: #b3261e; border-color: #f0c9c6; }
+button.danger.armed { background: #b3261e; color: #fff; border-color: #b3261e; }
 button.small { padding: 5px 10px; font-size: .8rem; border-radius: 8px; }
 button.icon { padding: 4px 6px; border-radius: 8px; line-height: 1; font-size: 1rem; background: transparent; border-color: transparent; }
 button.icon:hover:not(:disabled) { background: #f2eee9; }

@@ -234,8 +234,16 @@ function bind() {
     }
   });
 
-  $('#resetHist').addEventListener('click', () => {
-    if (!confirm('抽選履歴と偏り管理の集計をリセットします。よろしいですか？\n（いま表示中の結果と固定設定は残ります）')) return;
+  // confirm() が使えない環境でも動くよう、2回押しで確定
+  const rb = $('#resetHist');
+  rb.addEventListener('click', () => {
+    if (!rb.classList.contains('armed')) {
+      rb.classList.add('armed'); rb.textContent = 'もう一度押すとリセット';
+      toast('履歴と偏り管理の集計を消します（表示中の結果と固定は残ります）');
+      clearTimeout(rb._t); rb._t = setTimeout(() => { rb.classList.remove('armed'); rb.textContent = 'リセット'; }, 4000);
+      return;
+    }
+    clearTimeout(rb._t); rb.classList.remove('armed'); rb.textContent = 'リセット';
     Engine.resetHistory(); renderAll(); toast('履歴をリセットしました');
   });
 
