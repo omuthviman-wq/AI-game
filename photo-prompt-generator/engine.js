@@ -10,7 +10,7 @@ const Engine = (() => {
   /* ---------- 保存 ---------- */
   const defaults = () => ({
     current: null, currentT: 0, locks: {}, history: [], stats: {}, ageBag: [],
-    settings: { format: 'sentence', ar: false, extra: '', snap: true },
+    settings: { format: 'chatgpt', ar: false, extra: '', snap: true, v: 2 },
   });
   let store = defaults();
 
@@ -19,7 +19,10 @@ const Engine = (() => {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) store = Object.assign(defaults(), JSON.parse(raw));
     } catch (e) { store = defaults(); }
+    const oldV = store.settings && store.settings.v;
     store.settings = Object.assign(defaults().settings, store.settings);
+    // 旧版の設定はChatGPT向けに一度だけ切り替える
+    if (oldV !== 2) { store.settings.format = 'chatgpt'; store.settings.ar = false; store.settings.v = 2; }
     MODE.snap = store.settings.snap !== false;
     // 古いデータに存在しないIDが残っていたら捨てる
     if (store.current) {

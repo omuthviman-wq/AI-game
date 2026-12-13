@@ -21,7 +21,7 @@ function buildPrompt(ids, settings) {
   const shoes = e('shoes') === 'barefoot' ? 'barefoot' : e('shoes');
   const bag = s.bag.none ? '' : `carrying ${e('bag')}`;
   const acc = s.accessory.none ? '' : `wearing ${e('accessory')}`;
-  const palette = `the outfit mainly in ${e('color')} tones, ${e('material')} fabric with ${e('pattern')}, ${e('silhouette')}`;
+  const palette = `the outfit mainly in ${e('color')}, ${e('material')} fabric with ${e('pattern')}, ${e('silhouette')}`;
 
   const weather = indoor ? `${e('weather')} visible outside` : e('weather');
   const extra = (settings.extra || '').trim();
@@ -57,10 +57,22 @@ function buildPrompt(ids, settings) {
       `Camera: ${join([e('camHeight'), e('vAngle'), e('roll'), e('direction'), e('distance')])}; ${e('lens')}; ${e('framing')}, subject ${e('position')}; ${e('focus')}; ${e('aspect')} aspect ratio.`,
       'Photorealistic, natural unretouched detail.',
     ];
+    if (settings.format === 'chatgpt') {
+      // ChatGPT は縦長(2:3)・横長(3:2)・正方形の3種類なので、向きで指示する
+      const [aw, ah] = s.aspect.id.split(':').map(Number);
+      const r = aw / ah;
+      const shape = r < 0.92 ? 'a vertical (portrait) image' : r > 1.08 ? 'a horizontal (landscape) image' : 'a square image';
+      lines[0] = snap
+        ? `Create a photorealistic image that looks like a real, unedited casual snapshot taken on a smartphone (${e('device')}), ${e('mood')}, ${e('relation')}.`
+        : `Create a photorealistic image that looks like a real, unedited photo: ${e('mood')}, shot on ${e('device')}, ${e('relation')}.`;
+      lines[8] = lines[8].replace(`; ${e('aspect')} aspect ratio.`, '.');
+      lines[9] = `Format: make it ${shape}, composed as if cropped to ${s.aspect.id}.`;
+      lines.push(`Keep it believable as an ordinary photo${snap ? ' someone casually took on their phone, not a professional studio shot' : ''}: natural skin texture and small imperfections, realistic hands, no text, no watermark, no border, not an illustration.`);
+    }
     text = lines.join('\n');
   }
   if (extra) text += (settings.format === 'tags' ? ', ' : '\n') + extra;
-  if (settings.ar) text += ` --ar ${s.aspect.ar}`;
+  if (settings.ar && settings.format !== 'chatgpt') text += ` --ar ${s.aspect.ar}`;
   return text;
 }
 
@@ -252,7 +264,7 @@ function bind() {
   });
 
   document.querySelectorAll('input[name=format]').forEach(r => r.addEventListener('change', () => {
-    Engine.store.settings.format = r.value; Engine.save(); renderPrompt();
+    Engine.store.settings.format = r.value; Engine.save(); syncAr(); renderPrompt();
   }));
   $('#snap').addEventListener('change', e => {
     const st = Engine.store;
@@ -270,11 +282,18 @@ function bind() {
   $('#balanceBox').addEventListener('toggle', () => { if ($('#balanceBox').open) renderBalance(); });
 }
 
+function syncAr() {
+  const gpt = Engine.store.settings.format === 'chatgpt';
+  $('#ar').disabled = gpt;
+  $('#ar').parentElement.classList.toggle('off', gpt);
+}
+
 function init() {
   const st = Engine.load();
   document.querySelectorAll('input[name=format]').forEach(r => { r.checked = r.value === st.settings.format; });
   $('#ar').checked = !!st.settings.ar;
   $('#snap').checked = st.settings.snap !== false;
+  syncAr();
   $('#extra').value = st.settings.extra || '';
   bind();
   renderAll();

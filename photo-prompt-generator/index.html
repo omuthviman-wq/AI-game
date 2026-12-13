@@ -30,9 +30,10 @@
         <button id="copy" class="primary small">📋 コピー</button>
       </div>
       <div class="opts">
-        <label><input type="radio" name="format" value="sentence" checked> 文章形式</label>
+        <label><input type="radio" name="format" value="chatgpt" checked> ChatGPT向け</label>
+        <label><input type="radio" name="format" value="sentence"> 文章形式</label>
         <label><input type="radio" name="format" value="tags"> タグ形式</label>
-        <label><input type="checkbox" id="ar"> --ar を付ける</label>
+        <label><input type="checkbox" id="ar"> --ar を付ける（Midjourney用）</label>
       </div>
       <textarea id="prompt" readonly rows="14" aria-label="英語プロンプト"></textarea>
       <div class="pfoot"><span id="promptLen" class="muted tiny"></span></div>
