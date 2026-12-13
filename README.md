@@ -35,3 +35,9 @@
 - 進化前と進化後には、それぞれ別の画像を登録できます
 - 画像は長い辺が320pxになるよう縮小し、このブラウザ内(localStorage)にだけ保存します。サーバーへは送信しません
 - 「戻す」で元のイラストに戻せます
+
+---
+
+## 同梱ツール：ランダム女性フォトプロンプトジェネレーター
+
+`photo-prompt-generator/index.html` を開くと、画像生成AI用の人物・撮影条件プロンプトをランダムに作るツールが使えます。詳しくは [photo-prompt-generator/README.md](photo-prompt-generator/README.md)。

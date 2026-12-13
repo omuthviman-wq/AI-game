@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ランダム女性フォトプロンプトジェネレーター</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <h1>📸 ランダム女性フォトプロンプトジェネレーター</h1>
+    <p class="sub">成人女性（18〜37歳）の人物設定と撮影条件をランダムに抽選して、画像生成AI用の英語プロンプトを作ります。画像の生成は行いません。</p>
+    <div class="toolbar">
+      <button id="drawAll" class="primary">🎲 全部まとめて抽選</button>
+      <button id="unlockAll" class="ghost">🔓 固定を全解除</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap layout">
+  <div id="cards" class="cards"></div>
+
+  <aside class="side">
+    <section class="panel">
+      <div class="phead">
+        <h2>✍️ 英語プロンプト</h2>
+        <button id="copy" class="primary small">📋 コピー</button>
+      </div>
+      <div class="opts">
+        <label><input type="radio" name="format" value="sentence" checked> 文章形式</label>
+        <label><input type="radio" name="format" value="tags"> タグ形式</label>
+        <label><input type="checkbox" id="ar"> --ar を付ける</label>
+      </div>
+      <textarea id="prompt" readonly rows="14" aria-label="英語プロンプト"></textarea>
+      <div class="pfoot"><span id="promptLen" class="muted tiny"></span></div>
+      <label class="extra">追記テキスト（末尾に付きます）
+        <input id="extra" type="text" placeholder="例: 8k, high detail">
+      </label>
+    </section>
+
+    <section class="panel">
+      <div class="phead">
+        <h2>🕘 抽選履歴 <span id="histCount" class="muted tiny"></span></h2>
+        <button id="resetHist" class="danger small">リセット</button>
+      </div>
+      <ol id="history" class="history"></ol>
+    </section>
+
+    <details id="balanceBox" class="panel">
+      <summary><h2>📊 偏り管理の状況</h2></summary>
+      <div id="balance"></div>
+    </details>
+  </aside>
+</main>
+
+<div class="mobilebar">
+  <button id="mDraw" class="primary">🎲 抽選</button>
+  <button id="mCopy">📋 コピー</button>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script src="data.js"></script>
+<script src="engine.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
