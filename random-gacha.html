@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ランダム作品ガチャ</title>
+<style>
+  :root { --bg:#14101c; --card:#1f1a2b; --acc:#ff4f8b; --acc2:#ffd166; --tx:#f3eefb; --sub:#a99fbf; }
+  * { box-sizing:border-box; }
+  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+         background:radial-gradient(circle at 50% 20%, #2c1f44, var(--bg)); color:var(--tx);
+         font-family:system-ui,"Hiragino Sans","Noto Sans JP",sans-serif; }
+  .wrap { width:min(440px,92vw); text-align:center; }
+  h1 { font-size:1.6rem; margin:0 0 .3em; }
+  p.sub { color:var(--sub); margin:0 0 1.5em; font-size:.9rem; }
+  .card { background:var(--card); border-radius:18px; padding:24px; box-shadow:0 10px 40px #0008; }
+  .machine { height:120px; border-radius:14px; background:#0d0a14; display:flex; align-items:center;
+             justify-content:center; font-size:2.2rem; font-weight:800; letter-spacing:.05em;
+             margin-bottom:20px; overflow:hidden; border:2px solid #2e2640; }
+  .machine.spin { animation:shake .12s infinite; border-color:var(--acc); }
+  .machine.win { border-color:var(--acc2); box-shadow:0 0 30px var(--acc2) inset; }
+  @keyframes shake { 0%{transform:translateX(-2px)} 50%{transform:translateX(2px)} 100%{transform:translateX(-2px)} }
+  button { font:inherit; border:0; cursor:pointer; border-radius:999px; }
+  .go { width:100%; padding:16px; font-size:1.2rem; font-weight:800; color:#fff;
+        background:linear-gradient(90deg,var(--acc),#ff8a5b); transition:transform .1s; }
+  .go:active { transform:scale(.97); }
+  .go:disabled { opacity:.5; cursor:default; }
+  .stats { display:flex; justify-content:space-around; margin-top:18px; color:var(--sub); font-size:.85rem; }
+  .stats b { display:block; color:var(--tx); font-size:1.3rem; }
+  .rarity { margin-top:12px; min-height:1.4em; font-weight:700; color:var(--acc2); }
+  details { margin-top:18px; text-align:left; color:var(--sub); font-size:.85rem; }
+  details input { width:100%; padding:8px; margin:4px 0 8px; border-radius:8px; border:1px solid #3a3150;
+                  background:#0d0a14; color:var(--tx); }
+  .small { background:#3a3150; color:var(--tx); padding:6px 14px; font-size:.85rem; }
+  label.chk { display:flex; gap:6px; align-items:center; margin-top:10px; }
+  #gate { position:fixed; inset:0; background:#000e; display:flex; align-items:center; justify-content:center; z-index:9; }
+  #gate .card { width:min(360px,90vw); text-align:center; }
+  #gate .row { display:flex; gap:10px; margin-top:16px; }
+  #gate .row button { flex:1; padding:12px; font-weight:700; }
+</style>
+</head>
+<body>
+
+<div id="gate">
+  <div class="card">
+    <h2>年齢確認</h2>
+    <p>このゲームは成人向け通販サイトの商品ページへ移動します。<br>18歳以上ですか？</p>
+    <div class="row">
+      <button class="small" onclick="location.href='about:blank'">いいえ</button>
+      <button class="go" onclick="passGate()">はい</button>
+    </div>
+  </div>
+</div>
+
+<div class="wrap">
+  <h1>🎰 ランダム作品ガチャ</h1>
+  <p class="sub">ボタンを押すと、FANZA のどこかの商品ページへ飛ばされます</p>
+  <div class="card">
+    <div class="machine" id="machine">？？？</div>
+    <button class="go" id="go">ガチャを回す！</button>
+    <div class="rarity" id="rarity"></div>
+    <div class="stats">
+      <div><b id="cnt">0</b>回した</div>
+      <div><b id="ssr">0</b>SSR</div>
+      <div><b id="mode">簡易</b>モード</div>
+    </div>
+    <label class="chk"><input type="checkbox" id="newtab" checked> 新しいタブで開く</label>
+
+    <details>
+      <summary>本物の商品ページに飛ばす設定（DMM Web API）</summary>
+      <p>API ID とアフィリエイトID を入れると、APIで作品をランダムに選んで<b>個別の商品ページ</b>へ飛びます。
+         空のときは「ランダムなジャンル×ランダムなページの一覧」へ飛ぶ簡易モードです。</p>
+      API ID<input id="apiId" autocomplete="off">
+      アフィリエイトID<input id="affId" autocomplete="off" placeholder="xxxx-990 など">
+      <button class="small" id="save">保存</button>
+    </details>
+  </div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem('rg_' + k)) ?? d; } catch { return d; } },
+  set(k, v) { localStorage.setItem('rg_' + k, JSON.stringify(v)); }
+};
+
+function passGate() { $('gate').remove(); store.set('adult', true); }
+if (store.get('adult', false)) $('gate').remove();
+
+// 簡易モード用：検索キーワードとフロア
+const KEYWORDS = ['新人','人妻','OL','制服','温泉','痴女','メイド','ナース','巨乳','美脚','素人','熟女',
+  '水着','コスプレ','ギャル','女教師','姉','ドラマ','単体作品','ハイビジョン','独占配信','VR'];
+const FLOORS = [
+  { name:'動画', base:'https://www.dmm.co.jp/digital/videoa/-/list/search/=/searchstr=' },
+  { name:'同人', base:'https://www.dmm.co.jp/dc/doujin/-/list/=/keyword=' },
+];
+const RARITY = [
+  { r:'SSR', p:0.03, msg:'✨✨ SSR！運命の一本かも ✨✨' },
+  { r:'SR',  p:0.12, msg:'⭐ SR！なかなかの引き' },
+  { r:'R',   p:0.35, msg:'R：まあまあ' },
+  { r:'N',   p:1.00, msg:'N：これも何かの縁' },
+];
+
+let count = store.get('count', 0), ssr = store.get('ssr', 0);
+$('cnt').textContent = count; $('ssr').textContent = ssr;
+$('apiId').value = store.get('apiId', ''); $('affId').value = store.get('affId', '');
+const hasApi = () => store.get('apiId', '') && store.get('affId', '');
+const refreshMode = () => $('mode').textContent = hasApi() ? 'API' : '簡易';
+refreshMode();
+
+$('save').onclick = () => {
+  store.set('apiId', $('apiId').value.trim());
+  store.set('affId', $('affId').value.trim());
+  refreshMode();
+  alert('保存したよ');
+};
+
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+function simpleUrl() {
+  const f = pick(FLOORS);
+  const kw = encodeURIComponent(pick(KEYWORDS));
+  const page = 1 + Math.floor(Math.random() * 30);
+  return { url: `${f.base}${kw}/page=${page}/`, label: f.name };
+}
+
+async function apiUrl() {
+  const params = new URLSearchParams({
+    api_id: store.get('apiId', ''), affiliate_id: store.get('affId', ''),
+    site: 'FANZA', service: 'digital', floor: 'videoa',
+    hits: '1', offset: String(1 + Math.floor(Math.random() * 50000)),
+    sort: 'date', output: 'json',
+  });
+  const res = await fetch('https://api.dmm.com/affiliate/v3/ItemList?' + params);
+  const json = await res.json();
+  const item = json?.result?.items?.[0];
+  if (!item) throw new Error('作品が取れんかった');
+  return { url: item.URL, label: item.title.slice(0, 14) + (item.title.length > 14 ? '…' : '') };
+}
+
+const SPIN_TEXT = ['？？？','ドキドキ','🎲','💘','🔮','✨','？！'];
+
+$('go').onclick = async () => {
+  const btn = $('go'), m = $('machine');
+  btn.disabled = true; $('rarity').textContent = '';
+  // ポップアップブロック対策：クリックの瞬間にタブを開いておく
+  const win = $('newtab').checked ? window.open('', '_blank') : null;
+  if (win) { win.opener = null; win.document.title = 'ガチャ中…'; }
+  m.className = 'machine spin';
+  const t = setInterval(() => m.textContent = pick(SPIN_TEXT), 90);
+
+  let target;
+  try {
+    target = hasApi() ? await apiUrl() : simpleUrl();
+  } catch (e) {
+    console.warn(e);
+    target = simpleUrl(); // API失敗時は簡易モードで代用
+  }
+  await new Promise(r => setTimeout(r, 1400));
+  clearInterval(t);
+
+  const roll = Math.random();
+  const rar = RARITY.find(x => roll < x.p);
+  m.className = 'machine win';
+  m.textContent = rar.r;
+  $('rarity').textContent = rar.msg + ' → ' + target.label;
+
+  count++; if (rar.r === 'SSR') ssr++;
+  store.set('count', count); store.set('ssr', ssr);
+  $('cnt').textContent = count; $('ssr').textContent = ssr;
+
+  setTimeout(() => {
+    if (win) win.location.href = target.url;
+    else location.href = target.url;
+    btn.disabled = false;
+  }, 900);
+};
+</script>
+</body>
+</html>
