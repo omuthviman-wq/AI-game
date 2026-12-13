@@ -45,6 +45,8 @@ header.top { padding: 22px 0 16px; background: linear-gradient(180deg, #fff 0%, 
 .sub { margin: 0 0 14px; color: var(--muted); font-size: .88rem; }
 .toolbar { display: flex; gap: 10px; flex-wrap: wrap; }
 .toolbar .primary { padding: 12px 22px; font-size: 1.05rem; border-radius: 12px; }
+.switch { display: inline-flex; align-items: center; gap: 8px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 12px; background: #fff; cursor: pointer; font-size: .9rem; font-weight: 600; min-height: 44px; }
+.switch input { width: 18px; height: 18px; accent-color: var(--accent); }
 
 /* レイアウト */
 .layout { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 20px; padding-top: 20px; padding-bottom: 40px; align-items: start; }

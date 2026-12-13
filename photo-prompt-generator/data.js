@@ -865,5 +865,15 @@ C(['gaze', 'location'], s => !s.gaze.needs || anyIn(s.gaze.needs, s.location.tag
 C(['relation', 'awareness'], s => !(s.relation.timer && ['気づいていない', '今まさに気づいた', '撮影者と会話中'].includes(s.awareness.id)));
 C(['relation', 'distance'], s => !(s.relation.timer && s.distance.m > 11));
 
+/* 撮影モード（スマホスナップで統一） */
+const MODE = { snap: true };
+const SNAP_NG = {
+  relation: ['プロのカメラマン', '初対面の作品撮り'],
+  mood: ['ファッションエディトリアル'],
+};
+C(['device'], s => !MODE.snap || ['phone', 'oldphone'].includes(s.device.g));
+C(['relation'], s => !MODE.snap || !SNAP_NG.relation.includes(s.relation.id));
+C(['mood'], s => !MODE.snap || !SNAP_NG.mood.includes(s.mood.id));
+
 /* 類似度判定に使う主要項目 */
 const SIM_KEYS = ['age', 'framing', 'camHeight', 'vAngle', 'direction', 'distance', 'lens', 'poseType', 'location', 'time', 'hairStyle', 'top', 'dress', 'expression', 'device', 'mood', 'light'];

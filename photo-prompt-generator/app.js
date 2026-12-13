@@ -26,9 +26,11 @@ function buildPrompt(ids, settings) {
   const weather = indoor ? `${e('weather')} visible outside` : e('weather');
   const extra = (settings.extra || '').trim();
 
+  const snap = settings.snap !== false;
   let text;
   if (settings.format === 'tags') {
     text = join([
+      snap ? 'casual smartphone snapshot' : '',
       `photo of a ${age}-year-old adult woman`, e('mood'), `shot on ${e('device')}`, e('relation'),
       `${e('impression')} impression`, e('faceShape'), e('eyes'), e('nose'), e('mouth'), e('brows'), e('skinTone'), e('skinTexture'),
       e('height'), e('frame'), e('build'), e('shoulders'), e('legs'), e('bust'), e('waist'), e('hips'),
@@ -42,7 +44,9 @@ function buildPrompt(ids, settings) {
     ]);
   } else {
     const lines = [
-      `A ${e('mood')} photograph shot on ${e('device')}, ${e('relation')}.`,
+      snap
+        ? `A casual smartphone snapshot, ${e('mood')}, shot on ${e('device')}, ${e('relation')}.`
+        : `A ${e('mood')} photograph shot on ${e('device')}, ${e('relation')}.`,
       `Subject: a ${age}-year-old adult woman with a ${e('impression')} impression — ${e('faceShape')}, ${e('eyes')}, ${e('nose')}, ${e('mouth')} and ${e('brows')}; ${e('skinTone')}, ${e('skinTexture')}.`,
       `Body: ${join([e('height'), e('frame'), e('build'), e('shoulders'), e('legs'), e('bust'), e('waist'), e('hips')])}.`,
       `Hair and makeup: ${e('hairStyle')}, ${e('hairColor')}, ${e('makeup')}.`,
@@ -250,6 +254,17 @@ function bind() {
   document.querySelectorAll('input[name=format]').forEach(r => r.addEventListener('change', () => {
     Engine.store.settings.format = r.value; Engine.save(); renderPrompt();
   }));
+  $('#snap').addEventListener('change', e => {
+    const st = Engine.store;
+    st.settings.snap = e.target.checked; MODE.snap = e.target.checked; Engine.save();
+    if (st.current) {
+      const r = Engine.fixCurrent();
+      markChanged(st.current, r.ids);
+      Engine.commit(r.ids, false, buildPrompt(r.ids, st.settings));
+    }
+    renderAll();
+    toast(e.target.checked ? '📱 スマホスナップで統一します' : '📷 いろんな撮影機材から抽選します');
+  });
   $('#ar').addEventListener('change', e => { Engine.store.settings.ar = e.target.checked; Engine.save(); renderPrompt(); });
   $('#extra').addEventListener('input', e => { Engine.store.settings.extra = e.target.value; Engine.save(); renderPrompt(); });
   $('#balanceBox').addEventListener('toggle', () => { if ($('#balanceBox').open) renderBalance(); });
@@ -259,6 +274,7 @@ function init() {
   const st = Engine.load();
   document.querySelectorAll('input[name=format]').forEach(r => { r.checked = r.value === st.settings.format; });
   $('#ar').checked = !!st.settings.ar;
+  $('#snap').checked = st.settings.snap !== false;
   $('#extra').value = st.settings.extra || '';
   bind();
   renderAll();

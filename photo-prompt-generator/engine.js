@@ -10,7 +10,7 @@ const Engine = (() => {
   /* ---------- 保存 ---------- */
   const defaults = () => ({
     current: null, currentT: 0, locks: {}, history: [], stats: {}, ageBag: [],
-    settings: { format: 'sentence', ar: false, extra: '' },
+    settings: { format: 'sentence', ar: false, extra: '', snap: true },
   });
   let store = defaults();
 
@@ -19,6 +19,8 @@ const Engine = (() => {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) store = Object.assign(defaults(), JSON.parse(raw));
     } catch (e) { store = defaults(); }
+    store.settings = Object.assign(defaults().settings, store.settings);
+    MODE.snap = store.settings.snap !== false;
     // 古いデータに存在しないIDが残っていたら捨てる
     if (store.current) {
       for (const k of Object.keys(store.current)) {
@@ -351,6 +353,16 @@ const Engine = (() => {
     return { ok: true, ids: best.ids, changed };
   }
 
+  /* モード変更などで今の結果が条件に合わなくなったときに整える */
+  function fixCurrent() {
+    if (!store.current) return null;
+    const so = toObj(store.current);
+    const before = Object.assign({}, store.current);
+    repair(so, new Set());
+    const ids = toIds(so);
+    return { ok: true, ids, changed: DRAW_ORDER.filter(g => before[g] !== ids[g]) };
+  }
+
   function resetHistory() {
     store.history = [];
     store.stats = {};
@@ -361,7 +373,7 @@ const Engine = (() => {
 
   return {
     load, save, get store() { return store; }, byId, toObj, toIds,
-    drawAll, rerollField, rerollCategory, commit, resetHistory, violations, maxSimilarity, similarity,
+    drawAll, rerollField, rerollCategory, fixCurrent, commit, resetHistory, violations, maxSimilarity, similarity,
     lensFits,
   };
 })();
