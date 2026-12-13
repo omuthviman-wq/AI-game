@@ -476,24 +476,163 @@ function inputDir() {
 }
 
 // ================= サウンド =================
-let audio = null;
-function initAudio() { try { audio = audio || new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch (e) { audio = null; } }
+let audio = null, master = null, sfxBus = null, bgmBus = null;
+let muted = false;
+try { muted = localStorage.getItem('marunomi_mute') === '1'; } catch (e) { /* なくても動く */ }
+
+// スタートボタンを押したとき(ユーザー操作の中)に呼ぶ
+function initAudio() {
+  try {
+    // iPhone のマナーモードでも鳴るように「再生」扱いにする(Safari 16.4+)
+    if (navigator.audioSession) navigator.audioSession.type = 'playback';
+  } catch (e) { /* 未対応なら無視 */ }
+  try {
+    if (!audio) {
+      audio = new (window.AudioContext || window.webkitAudioContext)();
+      master = audio.createGain();
+      const comp = audio.createDynamicsCompressor();
+      master.connect(comp).connect(audio.destination);
+      sfxBus = audio.createGain(); sfxBus.gain.value = 0.9; sfxBus.connect(master);
+      bgmBus = audio.createGain(); bgmBus.gain.value = 0.32; bgmBus.connect(master);
+    }
+    audio.resume();
+    // 無音を一瞬鳴らして音声を解放する(iOS対策)
+    const buf = audio.createBuffer(1, 1, 22050), src = audio.createBufferSource();
+    src.buffer = buf; src.connect(audio.destination); src.start(0);
+    master.gain.value = muted ? 0 : 1;
+  } catch (e) { audio = null; }
+}
+function setMuted(m) {
+  muted = m;
+  try { localStorage.setItem('marunomi_mute', m ? '1' : '0'); } catch (e) { /* なくても動く */ }
+  if (master) master.gain.setTargetAtTime(m ? 0 : 1, audio.currentTime, 0.02);
+  $('mute').textContent = m ? '🔇' : '🔊';
+}
+
+function tone(freq, start, dur, { type = 'sine', vol = 0.3, slide = 0, bus = sfxBus, attack = 0.005 } = {}) {
+  const o = audio.createOscillator(), g = audio.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, start);
+  if (slide) o.frequency.exponentialRampToValueAtTime(Math.max(30, freq * slide), start + dur);
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(vol, start + attack);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  o.connect(g).connect(bus);
+  o.start(start); o.stop(start + dur + 0.02);
+}
+let noiseBuf = null;
+function noise(start, dur, vol, freq) {
+  if (!noiseBuf) {
+    noiseBuf = audio.createBuffer(1, audio.sampleRate * 0.5, audio.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const src = audio.createBufferSource(), f = audio.createBiquadFilter(), g = audio.createGain();
+  src.buffer = noiseBuf; f.type = 'lowpass'; f.frequency.value = freq;
+  g.gain.setValueAtTime(vol, start); g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  src.connect(f).connect(g).connect(sfxBus);
+  src.start(start); src.stop(start + dur + 0.02);
+}
+
 let lastSound = 0;
-function blip(pts, big) {
+// モノを食べた音(大きいモノほど低くて重い)
+function sfxEat(pts) {
   if (!audio) return;
   const now = audio.currentTime;
-  if (!big && now - lastSound < 0.045) return;
+  if (pts < 10 && now - lastSound < 0.06) return;
   lastSound = now;
-  const o = audio.createOscillator(), g = audio.createGain();
-  const f = big ? 220 : Math.max(180, 900 - Math.log2(pts + 1) * 110);
-  o.type = big ? 'sawtooth' : 'sine';
-  o.frequency.setValueAtTime(f * 1.6, now);
-  o.frequency.exponentialRampToValueAtTime(f * 0.6, now + (big ? 0.5 : 0.12));
-  g.gain.setValueAtTime(big ? 0.18 : 0.12, now);
-  g.gain.exponentialRampToValueAtTime(0.001, now + (big ? 0.55 : 0.14));
-  o.connect(g).connect(audio.destination);
-  o.start(now); o.stop(now + 0.6);
+  const size = Math.log2(pts + 1); // 1 → 1, 15 → 4, 500 → 9
+  const f = Math.max(110, 950 - size * 95) * rnd(0.94, 1.06);
+  tone(f, now, 0.13 + size * 0.03, { type: 'triangle', vol: 0.32, slide: 0.45 });
+  tone(f * 1.5, now + 0.03, 0.08, { type: 'sine', vol: 0.14, slide: 0.6 });
+  if (pts >= 15) noise(now, 0.15 + size * 0.06, 0.25 + Math.min(0.3, size * 0.03), 300 + 2400 / size);
+  if (pts >= 60) tone(60, now, 0.45, { type: 'sine', vol: 0.5, slide: 0.5 });
 }
+function sfxGulp() { // ライバルを飲み込んだ
+  if (!audio) return;
+  const now = audio.currentTime;
+  tone(300, now, 0.5, { type: 'sawtooth', vol: 0.22, slide: 0.25 });
+  tone(70, now, 0.6, { type: 'sine', vol: 0.55, slide: 0.5 });
+  [523, 659, 784, 1047].forEach((f, i) => tone(f, now + 0.25 + i * 0.07, 0.18, { type: 'square', vol: 0.09 }));
+}
+function sfxEaten() { // 食べられた
+  if (!audio) return;
+  const now = audio.currentTime;
+  [392, 330, 262, 196].forEach((f, i) => tone(f, now + i * 0.13, 0.22, { type: 'square', vol: 0.12, slide: 0.9 }));
+}
+function sfxLevel() {
+  if (!audio) return;
+  const now = audio.currentTime;
+  [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, now + i * 0.06, 0.2, { type: 'square', vol: 0.09 }));
+}
+function sfxTick(last) {
+  if (!audio) return;
+  tone(last ? 1320 : 880, audio.currentTime, 0.12, { type: 'square', vol: 0.12 });
+}
+function sfxFinish() {
+  if (!audio) return;
+  const now = audio.currentTime;
+  [[523, 0], [659, 0.12], [784, 0.24], [1047, 0.36], [784, 0.52], [1047, 0.64]].forEach(([f, t]) => tone(f, now + t, t > 0.5 ? 0.5 : 0.14, { type: 'square', vol: 0.1 }));
+}
+
+// ---------- BGM(ゆるいポップなループ) ----------
+const BPM = 128, STEP = 60 / BPM / 2; // 8分音符
+const CHORDS = [[48, 55, 64], [45, 52, 60], [41, 48, 57], [43, 50, 59]]; // C Am F G
+const MELODY = [72, -1, 76, 79, 76, -1, 74, 72, 69, -1, 72, 76, 74, -1, 72, -1,
+                69, -1, 72, 77, 76, -1, 74, 72, 71, -1, 74, 79, 77, 76, 74, -1];
+const midi = n => 440 * Math.pow(2, (n - 69) / 12);
+let bgmOn = false, bgmNext = 0, bgmStep = 0, bgmTimer = null;
+function startBgm() {
+  if (!audio || bgmOn) return;
+  bgmOn = true; bgmStep = 0; bgmNext = audio.currentTime + 0.1;
+  bgmTimer = setInterval(scheduleBgm, 50);
+}
+function stopBgm() { bgmOn = false; clearInterval(bgmTimer); }
+function scheduleBgm() {
+  if (!bgmOn) return;
+  while (bgmNext < audio.currentTime + 0.25) {
+    const i = bgmStep, bar = Math.floor(i / 8) % 4, ch = CHORDS[bar], t = bgmNext;
+    const hurry = state === 'play' && timeLeft <= 15;
+    // ベース
+    if (i % 2 === 0) tone(midi(ch[0] - 12 + (i % 4 === 2 ? 12 : 0)), t, STEP * 1.6, { type: 'triangle', vol: 0.5, bus: bgmBus });
+    // キック & ハイハット
+    if (i % 4 === 0) tone(120, t, 0.18, { type: 'sine', vol: 0.7, slide: 0.35, bus: bgmBus });
+    noise(t, 0.03, i % 2 ? 0.06 : 0.03, 9000);
+    // 和音(裏拍)
+    if (i % 2 === 1) ch.forEach(n => tone(midi(n + 12), t, STEP * 0.8, { type: 'square', vol: 0.035, bus: bgmBus }));
+    // メロディ
+    const m = MELODY[i % MELODY.length];
+    if (m > 0) tone(midi(m + (hurry ? 12 : 0)), t, STEP * 1.4, { type: 'square', vol: 0.07, bus: bgmBus, attack: 0.01 });
+    bgmStep++;
+    bgmNext += hurry ? STEP * 0.8 : STEP;
+  }
+}
+
+// ================= 振動 =================
+// Android などは navigator.vibrate、iPhone(iOS 18+)は switch の切り替えで出る触覚フィードバックを使う
+const hapticLabel = (() => {
+  const label = document.createElement('label');
+  label.style.cssText = 'position:fixed;left:-100px;top:0;width:1px;height:1px;opacity:0;pointer-events:none';
+  const input = document.createElement('input');
+  input.type = 'checkbox'; input.setAttribute('switch', '');
+  label.appendChild(input);
+  document.body.appendChild(label);
+  return label;
+})();
+let lastBuzz = 0;
+function buzz(ms) {
+  if (muted) return;
+  const now = performance.now();
+  if (now - lastBuzz < 70) return;
+  lastBuzz = now;
+  try {
+    if (navigator.vibrate && navigator.vibrate(ms)) return;
+  } catch (e) { /* 未対応 */ }
+  try { hapticLabel.click(); } catch (e) { /* 未対応 */ }
+}
+// 画面のゆれ(どの端末でもわかるように)
+let shake = 0;
+function addShake(v) { shake = Math.min(1.2, shake + v); }
 
 // ================= 画面表示 =================
 const v3 = new THREE.Vector3();
@@ -531,7 +670,11 @@ function eatObject(h, o) {
   if (d > 0.01) { o.falling.ax = -o.falling.oz / d; o.falling.az = o.falling.ox / d; }
   else { const a = Math.random() * 6.28; o.falling.ax = Math.cos(a); o.falling.az = Math.sin(a); }
   h.score += o.pts;
-  if (h.isPlayer) { pendingPts += o.pts; blip(o.pts); }
+  if (h.isPlayer) {
+    pendingPts += o.pts; sfxEat(o.pts);
+    buzz(Math.min(80, 12 + o.pts * 0.6));
+    if (o.pts >= 15) addShake(Math.min(0.6, 0.12 + o.pts / 400));
+  }
 }
 
 const q1 = new THREE.Quaternion(), q2 = new THREE.Quaternion(), axis = new THREE.Vector3(), upY = new THREE.Vector3(0, 1, 0);
@@ -656,7 +799,9 @@ function updateHoles(dt) {
     }
     // ライバルが独走しすぎないように、プレイヤーより大きく引き離したら少し遅くなる
     const lead = !h.isPlayer && h.score > player.score * 1.8 + 120;
-    const speed = (6.5 + h.r * 1.1) * (h.isPlayer ? 1 : lead ? 0.62 : 0.85);
+    // 大きくなるほど遅くなる
+    const base = 10 / (1 + (h.r - 0.9) * 0.11);
+    const speed = base * (h.isPlayer ? 1 : lead ? 0.62 : 0.85);
     const acc = 1 - Math.exp(-dt * 10);
     h.vx += (dx * speed - h.vx) * acc; h.vz += (dz * speed - h.vz) * acc;
     h.x += h.vx * dt; h.z += h.vz * dt;
@@ -675,8 +820,8 @@ function updateHoles(dt) {
         a.score += gain;
         b.score = Math.round(b.score * 0.8);
         b.dying = 0.45; b.eater = a;
-        if (a.isPlayer) { blip(0, true); popup('ぱくっ！ +' + gain, b.x, b.z, true); }
-        if (b.isPlayer) { blip(0, true); centerMsg(a.name + ' に食べられた…', 2); }
+        if (a.isPlayer) { sfxGulp(); buzz(150); addShake(0.8); popup('ぱくっ！ +' + gain, b.x, b.z, true); }
+        if (b.isPlayer) { sfxEaten(); buzz(300); addShake(1); centerMsg(a.name + ' に食べられた…', 2); }
       }
     }
   }
@@ -727,7 +872,7 @@ function updateHud(dt) {
   const a = LV_TABLE[lv], b = LV_TABLE[lv + 1];
   $('lvfill').style.width = (b ? Math.min(100, (player.score - a) / (b - a) * 100) : 100) + '%';
   $('lv').textContent = 'Lv ' + (lv + 1);
-  if (lv > lastLevel) { lastLevel = lv; centerMsg('レベルアップ！', 1); }
+  if (lv > lastLevel) { lastLevel = lv; centerMsg('レベルアップ！', 1); sfxLevel(); buzz(60); }
   boardT -= dt;
   if (boardT <= 0) {
     boardT = 0.25;
@@ -761,6 +906,11 @@ function updateCamera(dt, t) {
     camPos.set(fx, dist * 0.92, fz + dist * 0.62);
     const k = 1 - Math.exp(-dt * 5);
     camera.position.lerp(camPos, k);
+    if (shake > 0) {
+      const a = shake * shake * (0.25 + r * 0.06);
+      camera.position.x += rnd(-a, a); camera.position.y += rnd(-a, a) * 0.5; camera.position.z += rnd(-a, a);
+      shake = Math.max(0, shake - dt * 2.5);
+    }
     camTarget.lerp(v3.set(fx, 0, fz - r * 0.3), k);
   }
   camera.lookAt(camTarget);
@@ -786,7 +936,10 @@ function frame() {
 }
 function step(dt, t) {
   if (state === 'play') {
+    const before = Math.ceil(timeLeft);
     timeLeft -= dt;
+    const after = Math.ceil(timeLeft);
+    if (after !== before && after <= 5 && after >= 0) sfxTick(after === 0);
     updateHoles(dt);
     updateObjects(dt);
     if (timeLeft <= 0) finish();
@@ -811,10 +964,13 @@ function start() {
   $('title').classList.add('hidden'); $('result').classList.add('hidden'); $('hud').classList.remove('hidden');
   state = 'play';
   centerMsg('スタート！', 1.2);
+  startBgm();
+  sfxLevel();
 }
 
 function finish() {
   state = 'result';
+  stopBgm(); sfxFinish(); buzz(200);
   touch.on = false; joy.classList.add('hidden');
   const sorted = holes.slice().sort((x, y) => y.score - x.score);
   const rank = sorted.indexOf(player) + 1;
@@ -838,6 +994,8 @@ COLORS.slice(0, 6).forEach((c, i) => {
 });
 $('start').onclick = start;
 $('retry').onclick = start;
+$('mute').addEventListener('pointerdown', e => { e.stopPropagation(); initAudio(); setMuted(!muted); });
+$('mute').textContent = muted ? '🔇' : '🔊';
 
 buildWorld();
 // タイトル背景では穴を隠す
