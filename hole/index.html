@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>まるのみホール</title>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#bfe3ff;font-family:"Hiragino Maru Gothic ProN","Hiragino Kaku Gothic ProN","Noto Sans JP",Meiryo,sans-serif;color:#fff;user-select:none;-webkit-user-select:none;touch-action:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+.hidden{display:none!important}
+#hud{position:fixed;inset:0;pointer-events:none}
+#topbar{position:absolute;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.chip{background:rgba(20,22,40,.62);border-radius:14px;padding:6px 12px;font-weight:bold;text-shadow:0 1px 2px #0006}
+#timer{font-size:26px;min-width:84px;text-align:center}
+#timer.hurry{color:#ff6b6b;animation:pulse .5s infinite alternate}
+@keyframes pulse{to{transform:scale(1.12)}}
+#me{text-align:center}
+#score{font-size:22px}
+#lvbar{width:150px;height:8px;background:#0006;border-radius:4px;overflow:hidden;margin-top:4px}
+#lvfill{height:100%;width:0;background:linear-gradient(90deg,#ffd84d,#ff8a3d);transition:width .2s}
+#lv{font-size:12px;opacity:.9}
+#board{font-size:13px;min-width:130px}
+#board div{display:flex;justify-content:space-between;gap:10px;white-space:nowrap}
+#board .mine{color:#ffe066}
+#board .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px}
+#labels{position:absolute;inset:0;overflow:hidden}
+.label{position:absolute;transform:translate(-50%,0);font-size:12px;font-weight:bold;white-space:nowrap;text-shadow:0 0 3px #000,0 0 3px #000}
+.label.crown::before{content:"👑";margin-right:2px}
+.pop{position:absolute;transform:translate(-50%,-50%);font-weight:900;font-size:20px;color:#fff;text-shadow:0 2px 0 #0008,0 0 6px #0006;animation:popup .8s ease-out forwards;white-space:nowrap}
+.pop.big{font-size:34px;color:#ffe066}
+@keyframes popup{0%{opacity:0;margin-top:0;transform:translate(-50%,-50%) scale(.6)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;margin-top:-60px;transform:translate(-50%,-50%) scale(1)}}
+#center{position:absolute;top:28%;left:0;right:0;text-align:center;font-size:40px;font-weight:900;text-shadow:0 3px 0 #0007,0 0 10px #0005;pointer-events:none}
+#joy{position:absolute;width:110px;height:110px;margin:-55px 0 0 -55px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.45)}
+#knob{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;background:rgba(255,255,255,.75)}
+.screen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(20,24,48,.35)}
+.card{background:rgba(24,26,48,.88);border-radius:22px;padding:22px 22px 18px;width:min(380px,100%);text-align:center;box-shadow:0 10px 40px #0005}
+h1{margin:0 0 4px;font-size:34px;letter-spacing:2px;background:linear-gradient(180deg,#fff,#ffd36b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:#c9cbe8;font-size:13px;margin:0 0 14px;line-height:1.6}
+input{font:inherit;width:100%;padding:9px 12px;border-radius:12px;border:2px solid #4a4f80;background:#12142a;color:#fff;text-align:center;font-size:16px}
+.swatches{display:flex;justify-content:center;gap:10px;margin:12px 0 16px}
+.sw{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.sw.on{border-color:#fff;transform:scale(1.12)}
+button{font:inherit;font-weight:bold;font-size:20px;border:0;border-radius:16px;padding:12px 0;width:100%;cursor:pointer;color:#3a1d00;background:linear-gradient(180deg,#ffe27a,#ffaa3b);box-shadow:0 4px 0 #b86a12}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 #b86a12}
+#rank{list-style:none;padding:0;margin:10px 0 16px;text-align:left}
+#rank li{display:flex;justify-content:space-between;padding:5px 10px;border-radius:10px}
+#rank li.mine{background:#ffe0662e;color:#ffe066;font-weight:bold}
+#resultTitle{font-size:30px;margin:0}
+.best{font-size:13px;color:#c9cbe8}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="labels"></div>
+  <div id="topbar">
+    <div id="timer" class="chip">2:00</div>
+    <div id="me" class="chip"><div id="score">0</div><div id="lvbar"><div id="lvfill"></div></div><div id="lv">Lv 1</div></div>
+    <div id="board" class="chip"></div>
+  </div>
+  <div id="center"></div>
+  <div id="joy" class="hidden"><div id="knob"></div></div>
+</div>
+
+<div id="title" class="screen">
+  <div class="card">
+    <h1>まるのみホール</h1>
+    <p class="sub">穴を動かして街のモノを飲み込もう！<br>大きくなるほど大きなモノが食べられるよ。<br>自分より小さいライバルの穴も飲み込める。<br>制限時間 2分でいちばん大きくなれ！</p>
+    <input id="name" maxlength="8" value="あなた" aria-label="なまえ">
+    <div class="swatches" id="swatches"></div>
+    <button id="start">スタート</button>
+    <p class="sub" style="margin:12px 0 0">操作：画面をドラッグ / 矢印キー・WASD</p>
+  </div>
+</div>
+
+<div id="result" class="screen hidden">
+  <div class="card">
+    <p id="resultTitle">しゅうりょう！</p>
+    <ol id="rank"></ol>
+    <p class="best" id="best"></p>
+    <button id="retry">もういっかい</button>
+  </div>
+</div>
+
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
