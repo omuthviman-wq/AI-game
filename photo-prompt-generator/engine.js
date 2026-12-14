@@ -10,7 +10,7 @@ const Engine = (() => {
   /* ---------- 保存 ---------- */
   const defaults = () => ({
     current: null, currentT: 0, locks: {}, history: [], stats: {}, ageBag: [],
-    settings: { format: 'chatgpt', ar: false, extra: '', snap: true, v: 2 },
+    settings: { format: 'chatgpt', ar: false, extra: '', snap: true, r15: true, v: 3 },
   });
   let store = defaults();
 
@@ -22,8 +22,11 @@ const Engine = (() => {
     const oldV = store.settings && store.settings.v;
     store.settings = Object.assign(defaults().settings, store.settings);
     // 旧版の設定はChatGPT向けに一度だけ切り替える
-    if (oldV !== 2) { store.settings.format = 'chatgpt'; store.settings.ar = false; store.settings.v = 2; }
+    if (!oldV || oldV < 2) { store.settings.format = 'chatgpt'; store.settings.ar = false; }
+    if (!oldV || oldV < 3) store.settings.r15 = true;
+    store.settings.v = 3;
     MODE.snap = store.settings.snap !== false;
+    MODE.r15 = store.settings.r15 !== false;
     // 古いデータに存在しないIDが残っていたら捨てる
     if (store.current) {
       for (const k of Object.keys(store.current)) {
@@ -127,7 +130,7 @@ const Engine = (() => {
   }
   function weightsFor(k, cands) {
     const f = FIELD[k];
-    const base = cands.map(o => (o.w === undefined ? 1 : o.w));
+    const base = cands.map(baseWeight);
     let w = cands.map((o, i) => base[i] * Math.pow(0.45, recentCount(k, o.id)));
     if (f.balance) {
       const st = store.stats[k] || {};
@@ -256,7 +259,7 @@ const Engine = (() => {
 
   /* 制約違反の修復：違反に関わる未固定項目を引き直す */
   function repair(so, protect) {
-    for (let iter = 0; iter < 5; iter++) {
+    for (let iter = 0; iter < 10; iter++) {
       const need = new Set();
       for (const f of FIELDS) {
         if (!f.applicable) continue;

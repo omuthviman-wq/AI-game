@@ -27,6 +27,8 @@ function buildPrompt(ids, settings) {
   const extra = (settings.extra || '').trim();
 
   const snap = settings.snap !== false;
+  const r15 = settings.r15 !== false;
+  const glam = 'tasteful, alluring glamour; sensual but not explicit, no nudity';
   let text;
   if (settings.format === 'tags') {
     text = join([
@@ -40,7 +42,7 @@ function buildPrompt(ids, settings) {
       e('expression'), e('gaze'), e('awareness'),
       e('location'), e('season'), e('time'), weather, e('light'),
       e('camHeight'), e('vAngle'), e('roll'), e('direction'), e('distance'), e('lens'), e('framing'), e('position'), e('focus'), `${e('aspect')} aspect ratio`,
-      'photorealistic', 'natural unretouched detail',
+      'photorealistic', 'natural unretouched detail', r15 ? glam : '',
     ]);
   } else {
     const lines = [
@@ -69,6 +71,7 @@ function buildPrompt(ids, settings) {
       lines[9] = `Format: make it ${shape}, composed as if cropped to ${s.aspect.id}.`;
       lines.push(`Keep it believable as an ordinary photo${snap ? ' someone casually took on their phone, not a professional studio shot' : ''}: natural skin texture and small imperfections, realistic hands, no text, no watermark, no border, not an illustration.`);
     }
+    if (r15) lines.push(`Overall tone: ${glam}.`);
     text = lines.join('\n');
   }
   if (extra) text += (settings.format === 'tags' ? ', ' : '\n') + extra;
@@ -277,6 +280,17 @@ function bind() {
     renderAll();
     toast(e.target.checked ? '📱 スマホスナップで統一します' : '📷 いろんな撮影機材から抽選します');
   });
+  $('#r15').addEventListener('change', e => {
+    const st = Engine.store;
+    st.settings.r15 = e.target.checked; MODE.r15 = e.target.checked; Engine.save();
+    if (st.current) {
+      const r = Engine.fixCurrent();
+      markChanged(st.current, r.ids);
+      Engine.commit(r.ids, false, buildPrompt(r.ids, st.settings));
+    }
+    renderAll();
+    toast(e.target.checked ? '🌙 R-15モード：色っぽい服装・ポーズ・表情が出やすくなります' : '通常モードに戻しました');
+  });
   $('#ar').addEventListener('change', e => { Engine.store.settings.ar = e.target.checked; Engine.save(); renderPrompt(); });
   $('#extra').addEventListener('input', e => { Engine.store.settings.extra = e.target.value; Engine.save(); renderPrompt(); });
   $('#balanceBox').addEventListener('toggle', () => { if ($('#balanceBox').open) renderBalance(); });
@@ -293,6 +307,7 @@ function init() {
   document.querySelectorAll('input[name=format]').forEach(r => { r.checked = r.value === st.settings.format; });
   $('#ar').checked = !!st.settings.ar;
   $('#snap').checked = st.settings.snap !== false;
+  $('#r15').checked = st.settings.r15 !== false;
   syncAr();
   $('#extra').value = st.settings.extra || '';
   bind();

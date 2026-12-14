@@ -16,9 +16,9 @@ const DATA = {};
 DATA.season = [
   o('早春', 'early spring, still a little chilly', { temp: 'cool' }),
   o('春', 'mild spring', { temp: 'mild' }),
-  o('梅雨', 'Japanese rainy season in early summer', { temp: 'warm' }),
-  o('真夏', 'midsummer heat', { temp: 'hot' }),
-  o('初秋', 'early autumn, lingering warmth', { temp: 'warm' }),
+  o('梅雨', 'Japanese rainy season in early summer', { temp: 'warm', r15w: 1.5 }),
+  o('真夏', 'midsummer heat', { temp: 'hot', r15w: 2.5 }),
+  o('初秋', 'early autumn, lingering warmth', { temp: 'warm', r15w: 1.5 }),
   o('秋', 'crisp autumn', { temp: 'mild' }),
   o('晩秋', 'late autumn', { temp: 'cool' }),
   o('冬', 'winter', { temp: 'cold' }),
@@ -27,13 +27,13 @@ DATA.season = [
 
 DATA.location = [
   o('都会の交差点', 'a busy city crosswalk', { tags: ['out', 'urban', 'street', 'neon'] }),
-  o('飲み屋街の路地裏', 'a narrow back alley lined with small bars', { tags: ['out', 'urban', 'street', 'neon', 'wall'] }),
+  o('飲み屋街の路地裏', 'a narrow back alley lined with small bars', { r15w: 2, tags: ['out', 'urban', 'street', 'neon', 'wall'] }),
   o('昔ながらの商店街', 'an old covered shopping arcade', { tags: ['out', 'urban', 'street', 'shop', 'public'] }),
   o('駅のホーム', 'a train station platform', { tags: ['out', 'urban', 'public', 'seat', 'stairs'] }),
   o('電車の車内', 'inside a commuter train car', { tags: ['in', 'public', 'seat', 'window'] }),
   o('歩道橋の上', 'on a pedestrian bridge over traffic', { tags: ['out', 'urban', 'railing', 'stairs', 'street'] }),
   o('住宅街の坂道', 'a sloped residential street', { tags: ['out', 'street', 'wall'] }),
-  o('ビルの屋上', 'a building rooftop overlooking the city', { tags: ['out', 'urban', 'railing', 'seat'] }),
+  o('ビルの屋上', 'a building rooftop overlooking the city', { r15w: 2, tags: ['out', 'urban', 'railing', 'seat'] }),
   o('高架下', 'under an elevated railway', { tags: ['out', 'urban', 'wall', 'street', 'neon'] }),
   o('コンビニの前', 'in front of a convenience store', { tags: ['out', 'urban', 'street', 'neon', 'wall'] }),
   o('カフェの窓際席', 'a window seat in a cozy café', { tags: ['in', 'cafe', 'seat', 'table', 'window', 'public'] }),
@@ -43,8 +43,8 @@ DATA.location = [
   o('図書館', 'a quiet library between tall bookshelves', { tags: ['in', 'shelf', 'seat', 'table', 'window', 'public'] }),
   o('美術館', 'a white-walled art gallery', { tags: ['in', 'public', 'wall', 'seat'] }),
   o('オフィス', 'a modern office by a large window', { tags: ['in', 'office', 'seat', 'table', 'window', 'public'] }),
-  o('自宅のリビング', 'a sunlit apartment living room', { tags: ['in', 'home', 'seat', 'table', 'window', 'sofa', 'lie', 'shelf'] }),
-  o('寝室', 'a bedroom with rumpled white sheets', { tags: ['in', 'home', 'bed', 'window', 'lie', 'seat'] }),
+  o('自宅のリビング', 'a sunlit apartment living room', { r15w: 2, tags: ['in', 'home', 'seat', 'table', 'window', 'sofa', 'lie', 'shelf'] }),
+  o('寝室', 'a bedroom with rumpled white sheets', { r15w: 3, tags: ['in', 'home', 'bed', 'window', 'lie', 'seat'] }),
   o('自宅のキッチン', 'a small home kitchen', { tags: ['in', 'home', 'kitchen', 'window', 'shelf', 'table'] }),
   o('ベランダ', 'an apartment balcony with potted plants', { tags: ['out', 'balcony', 'railing', 'plants'] }),
   o('和室', 'a traditional tatami room with sliding paper doors', { tags: ['in', 'home', 'window', 'lie', 'traditional'] }),
@@ -52,15 +52,15 @@ DATA.location = [
   o('花屋', 'a small flower shop', { tags: ['in', 'shop', 'shelf', 'plants', 'public'] }),
   o('スーパーの通路', 'a supermarket aisle', { tags: ['in', 'shop', 'shelf', 'public'] }),
   o('コインランドリー', 'a laundromat', { tags: ['in', 'public', 'seat', 'window'] }),
-  o('ホテルの部屋', 'a hotel room', { tags: ['in', 'hotel', 'bed', 'window', 'seat', 'lie', 'sofa'] }),
-  o('ホテルのラウンジ', 'an elegant hotel lounge', { tags: ['in', 'formal', 'seat', 'table', 'public', 'window'] }),
-  o('ビストロ', 'a candlelit bistro table', { tags: ['in', 'restaurant', 'seat', 'table', 'public'] }),
+  o('ホテルの部屋', 'a hotel room', { r15w: 4, tags: ['in', 'hotel', 'bed', 'window', 'seat', 'lie', 'sofa'] }),
+  o('ホテルのラウンジ', 'an elegant hotel lounge', { r15w: 2, tags: ['in', 'formal', 'seat', 'table', 'public', 'window'] }),
+  o('ビストロ', 'a candlelit bistro table', { r15w: 2, tags: ['in', 'restaurant', 'seat', 'table', 'public'] }),
   o('公園の芝生', 'a park lawn', { tags: ['out', 'park', 'nature', 'trees', 'lie', 'seat'] }),
   o('桜並木', 'a path lined with cherry blossoms', { tags: ['out', 'park', 'trees', 'seat'], seasons: ['早春', '春'] }),
   o('紅葉の公園', 'a park full of autumn foliage', { tags: ['out', 'park', 'trees', 'seat', 'lie'], seasons: ['秋', '晩秋'] }),
   o('森の小道', 'a forest trail', { tags: ['out', 'nature', 'trees', 'rough'] }),
   o('ひまわり畑', 'a sunflower field', { tags: ['out', 'nature', 'rough'], seasons: ['真夏', '初秋'] }),
-  o('海辺の砂浜', 'a sandy beach', { tags: ['out', 'beach', 'water', 'rough', 'lie', 'nature'] }),
+  o('海辺の砂浜', 'a sandy beach', { r15w: 4, tags: ['out', 'beach', 'water', 'rough', 'lie', 'nature'] }),
   o('海沿いの防波堤', 'a seaside breakwater', { tags: ['out', 'water', 'seat', 'railing'] }),
   o('河川敷', 'a grassy riverside embankment', { tags: ['out', 'water', 'nature', 'lie', 'seat', 'stairs'] }),
   o('湖のほとりの桟橋', 'a wooden pier on a lake', { tags: ['out', 'water', 'nature', 'seat'] }),
@@ -82,6 +82,8 @@ DATA.location = [
   o('田んぼのあぜ道', 'a narrow path between rice fields', { tags: ['out', 'nature', 'rural', 'rough'] }),
   o('無人駅', 'a tiny rural train station', { tags: ['out', 'rural', 'seat'] }),
   o('水族館', 'a dim aquarium in front of a big tank', { tags: ['in', 'public', 'water', 'wall'] }),
+  o('ホテルのプールサイド', 'a hotel poolside with sun loungers', { r15w: 6, tags: ['out', 'pool', 'water', 'seat', 'lie', 'hotel'], temps: ['warm', 'hot'] }),
+  o('ナイトプール', 'a night pool glowing with colorful lights', { r15w: 6, tags: ['out', 'pool', 'water', 'seat', 'neon', 'hotel'], temps: ['warm', 'hot'], times: ['ブルーアワー', '夜', '深夜'] }),
 ];
 
 DATA.time = [
@@ -173,7 +175,7 @@ DATA.skinTone = [
   o('ミディアムブラウン', 'medium brown skin'), o('ディープブラウン', 'deep brown skin'),
 ];
 DATA.skinTexture = [
-  o('毛穴まで見える素肌感', 'realistic skin texture with visible pores'), o('ツヤ肌', 'dewy glowing skin'), o('セミマット', 'smooth semi-matte skin'),
+  o('毛穴まで見える素肌感', 'realistic skin texture with visible pores'), o('ツヤ肌', 'dewy glowing skin', { r15: true }), o('セミマット', 'smooth semi-matte skin'),
   o('ハリのある健康肌', 'firm healthy skin'), o('目元にほくろ', 'a small beauty mark near one eye'), o('鼻周りのそばかす', 'light freckles across the nose'),
   o('頬の自然な赤み', 'a natural flush on the cheeks'), o('口元にほくろ', 'a tiny mole near the lips'), o('うっすら産毛', 'faint peach fuzz catching the light'),
 ];
@@ -245,25 +247,25 @@ DATA.hairColor = [
   o('バレイヤージュ', 'dark roots fading to light balayage ends'), o('ワインレッド', 'burgundy hair'), o('ブルーブラック', 'blue-black hair'),
 ];
 DATA.makeup = [
-  o('ほぼすっぴん', 'barely-there no-makeup look'), o('ナチュラルメイク', 'natural everyday makeup'), o('ツヤ肌メイク', 'dewy glass-skin makeup'),
-  o('マット肌に赤リップ', 'matte skin with classic red lips'), o('ブラウン系', 'warm brown-toned makeup'), o('くすみピンク', 'muted rose-pink makeup'),
-  o('オレンジ系ヘルシー', 'healthy orange-toned makeup with bronzer'), o('スモーキーアイ', 'smoky eye makeup'), o('キャットアイライン', 'sharp winged eyeliner'),
+  o('ほぼすっぴん', 'barely-there no-makeup look'), o('ナチュラルメイク', 'natural everyday makeup'), o('ツヤ肌メイク', 'dewy glass-skin makeup', { r15: true }),
+  o('マット肌に赤リップ', 'matte skin with classic red lips', { r15: true }), o('ブラウン系', 'warm brown-toned makeup'), o('くすみピンク', 'muted rose-pink makeup'),
+  o('オレンジ系ヘルシー', 'healthy orange-toned makeup with bronzer'), o('スモーキーアイ', 'smoky eye makeup', { r15: true }), o('キャットアイライン', 'sharp winged eyeliner'),
   o('グリッターまぶた', 'glittery eyelids'), o('血色チーク多め', 'flushed blush across the cheeks and nose'), o('上品なミニマルメイク', 'refined minimal makeup'),
-  o('ベリー系ダークリップ', 'dark berry lipstick'), o('グラデーションリップ', 'K-beauty style gradient lips'), o('涙袋強調', 'emphasized under-eye makeup'),
+  o('ベリー系ダークリップ', 'dark berry lipstick', { r15: true }), o('グラデーションリップ', 'K-beauty style gradient lips'), o('涙袋強調', 'emphasized under-eye makeup'),
   o('太眉で他は控えめ', 'bold brows with minimal makeup'), o('ヌーディー', 'nude lips and soft contour'), o('カラーアイライナー', 'colorful graphic eyeliner'),
 ];
 
 /* ================= 服装 ================= */
 DATA.outfitStyle = [
   o('トップス＋ボトムス', 'separates', { w: 3 }),
-  o('ワンピース・オールインワン', 'one-piece', { w: 1.6 }),
+  o('ワンピース・オールインワン', 'one-piece', { w: 1.6, r15w: 2.2 }),
   o('セットアップ', 'matching set', { w: 1 }),
 ];
 DATA.top = [
   o('クルーネックTシャツ', 'a crew-neck T-shirt', { temps: WARMISH }),
   o('オーバーサイズTシャツ', 'an oversized T-shirt', { temps: WARMISH }),
   o('タンクトップ', 'a tank top', { temps: ['warm', 'hot'] }),
-  o('キャミソール', 'a camisole top', { temps: ['warm', 'hot'] }),
+  o('キャミソール', 'a camisole top', { temps: ['warm', 'hot'], r15: true }),
   o('ノースリーブブラウス', 'a sleeveless blouse', { temps: ['warm', 'hot'] }),
   o('フリルブラウス', 'a ruffled blouse', { temps: ['cool', 'mild', 'warm'] }),
   o('オーバーサイズシャツ', 'an oversized button-up shirt', { temps: ['cool', 'mild', 'warm'] }),
@@ -275,45 +277,69 @@ DATA.top = [
   o('スウェット', 'a crewneck sweatshirt', { temps: COOLISH }),
   o('パーカー', 'a hoodie', { temps: COOLISH }),
   o('ポロシャツ', 'a polo shirt', { temps: ['mild', 'warm'] }),
-  o('オフショルダートップス', 'an off-shoulder top', { temps: ['warm', 'hot'] }),
+  o('オフショルダートップス', 'an off-shoulder top', { temps: ['warm', 'hot'], r15: true }),
   o('ボートネックの長袖カットソー', 'a boat-neck long-sleeve top', { temps: ['cool', 'mild', 'warm'] }),
   o('シャツにニットベスト', 'a knit vest layered over a collared shirt', { temps: ['cool', 'mild'] }),
   o('ペプラムトップス', 'a peplum top', { temps: ['mild', 'warm'] }),
-  o('ショート丈トップス', 'a cropped top', { temps: ['warm', 'hot'] }),
+  o('ショート丈トップス', 'a cropped top', { temps: ['warm', 'hot'], r15: true }),
   o('ヘンリーネック', 'a henley shirt', { temps: ['cool', 'mild', 'warm'] }),
-  o('サテンブラウス', 'a satin blouse', { temps: ['cool', 'mild', 'warm'] }),
+  o('サテンブラウス', 'a satin blouse', { temps: ['cool', 'mild', 'warm'], r15: true }),
   o('レースのハイネックブラウス', 'a high-neck lace blouse', { temps: ['cool', 'mild'] }),
   o('モックネック長袖T', 'a mock-neck long-sleeve tee', { temps: COOLISH }),
   o('ラガーシャツ', 'a rugby shirt', { temps: ['cool', 'mild'] }),
+  o('ホルターネックトップス', 'a halter-neck top', { temps: ['warm', 'hot'], r15: 'only' }),
+  o('チューブトップ', 'a strapless tube top', { temps: ['warm', 'hot'], r15: 'only' }),
+  o('背中が大きく開いたトップス', 'an open-back top', { temps: ['mild', 'warm', 'hot'], r15: 'only' }),
+  o('深いVネックのニット', 'a deep V-neck knit sweater', { temps: COOLISH, r15: 'only' }),
+  o('肩出しリブニット', 'an off-the-shoulder ribbed knit', { temps: COOLISH, r15: 'only' }),
+  o('ボディスーツ', 'a fitted scoop-neck bodysuit', { temps: ['cool', 'mild', 'warm'], r15: 'only' }),
+  o('ビスチェ風トップス', 'a bustier-style top', { temps: ['mild', 'warm', 'hot'], r15: 'only' }),
+  o('胸元のボタンを開けたシャツ', 'a satin shirt with the top buttons undone', { temps: ['cool', 'mild', 'warm'], r15: 'only' }),
 ];
 DATA.bottom = [
   o('ストレートデニム', 'straight-leg jeans'), o('ワイドデニム', 'wide-leg jeans'), o('スキニーデニム', 'skinny jeans'),
-  o('デニムショートパンツ', 'denim shorts', { temps: ['warm', 'hot'] }),
+  o('デニムショートパンツ', 'denim shorts', { temps: ['warm', 'hot'], r15: true }),
   o('ワイドスラックス', 'wide-leg tailored trousers'), o('センタープレスパンツ', 'pleated straight trousers', { temps: NOT_HOT }),
   o('カーゴパンツ', 'cargo pants', { temps: ['cool', 'mild', 'warm'] }), o('ジョガーパンツ', 'jogger sweatpants', { temps: COOLISH }),
   o('リネンワイドパンツ', 'linen wide pants', { temps: ['warm', 'hot'] }), o('プリーツミディスカート', 'a pleated midi skirt'),
-  o('タイトスカート', 'a pencil skirt', { temps: ['cool', 'mild', 'warm'] }), o('ミニスカート', 'a mini skirt', { temps: WARMISH }),
+  o('タイトスカート', 'a pencil skirt', { temps: ['cool', 'mild', 'warm'], r15: true }), o('ミニスカート', 'a mini skirt', { temps: WARMISH, r15: true }),
   o('膝丈フレアスカート', 'a flared knee-length skirt', { temps: WARMISH }), o('マーメイドスカート', 'a mermaid skirt', { temps: ['cool', 'mild'] }),
   o('デニムロングスカート', 'a long denim skirt', { temps: NOT_HOT }), o('ティアードマキシスカート', 'a tiered maxi skirt', { temps: ['warm', 'hot'] }),
   o('キュロット', 'culottes', { temps: WARMISH }), o('Aラインスカート', 'an A-line skirt'),
   o('ニットロングスカート', 'a long knit skirt', { temps: ['cold', 'cool'] }), o('バミューダパンツ', 'bermuda shorts', { temps: ['warm', 'hot'] }),
   o('バルーンパンツ', 'balloon pants', { temps: ['mild', 'warm'] }), o('フレアパンツ', 'flared bootcut pants'),
   o('コーデュロイパンツ', 'corduroy pants', { temps: ['cold', 'cool'] }),
+  o('マイクロミニスカート', 'a micro mini skirt', { temps: WARMISH, r15: 'only' }),
+  o('深いスリットのロングスカート', 'a maxi skirt with a thigh-high slit', { r15: 'only' }),
+  o('ホットパンツ', 'tiny hot pants', { temps: ['warm', 'hot'], r15: 'only' }),
+  o('レザーミニスカート', 'a faux-leather mini skirt', { temps: COOLISH, r15: 'only' }),
+  o('タイトなミニスカート', 'a tight bodycon mini skirt', { r15: 'only' }),
 ];
 DATA.dress = [
-  o('シャツワンピース', 'a shirt dress', { temps: ['cool', 'mild', 'warm'] }), o('キャミワンピース', 'a slip dress', { temps: ['warm', 'hot'] }),
+  o('シャツワンピース', 'a shirt dress', { temps: ['cool', 'mild', 'warm'] }), o('キャミワンピース', 'a slip dress', { temps: ['warm', 'hot'], r15: true }),
   o('ニットワンピース', 'a knit sweater dress', { temps: ['cold', 'cool'] }), o('ティアードワンピース', 'a tiered maxi dress', { temps: ['warm', 'hot'] }),
-  o('ラップワンピース', 'a wrap dress', { temps: ['mild', 'warm'] }), o('Aラインのミディ丈ワンピース', 'an A-line midi dress'),
+  o('ラップワンピース', 'a wrap dress', { temps: ['mild', 'warm'], r15: true }), o('Aラインのミディ丈ワンピース', 'an A-line midi dress'),
   o('ジャンパースカート', 'a pinafore dress over a long-sleeve top', { temps: COOLISH }),
   o('デニムサロペット', 'denim overalls over a T-shirt', { temps: ['mild', 'warm'] }), o('オールインワン', 'a jumpsuit', { temps: ['cool', 'mild', 'warm'] }),
   o('ノースリーブのマキシワンピ', 'a sleeveless maxi dress', { temps: ['warm', 'hot'] }),
   o('浴衣', 'a cotton yukata with an obi sash', { temps: ['warm', 'hot'], needs: ['festival', 'traditional', 'water', 'park', 'street', 'home', 'hotel'], avoid: ['office', 'formal'] }),
   o('ベルト付きミディワンピース', 'a belted midi dress', { temps: ['cool', 'mild', 'warm'] }), o('パフスリーブワンピース', 'a puff-sleeve dress', { temps: ['mild', 'warm'] }),
-  o('リブニットのミディワンピ', 'a fitted ribbed-knit midi dress', { temps: COOLISH }), o('Tシャツワンピース', 'a T-shirt dress', { temps: ['warm', 'hot'] }),
-  o('ワンショルダーワンピース', 'a one-shoulder dress', { temps: ['warm', 'hot'] }),
+  o('リブニットのミディワンピ', 'a fitted ribbed-knit midi dress', { temps: COOLISH, r15: true }), o('Tシャツワンピース', 'a T-shirt dress', { temps: ['warm', 'hot'] }),
+  o('ワンショルダーワンピース', 'a one-shoulder dress', { temps: ['warm', 'hot'], r15: true }),
+  o('ボディコンのミニワンピース', 'a bodycon mini dress', { temps: NOT_COLD, r15: 'only' }),
+  o('スリット入りサテンドレス', 'a satin dress with a high leg slit', { r15: 'only' }),
+  o('背中の開いたワンピース', 'a backless dress', { temps: WARMISH, r15: 'only' }),
+  o('サテンのミニスリップドレス', 'a short satin slip dress', { temps: WARMISH, r15: 'only' }),
+  o('肩出しニットのミニワンピ', 'an off-the-shoulder knit mini dress', { temps: ['cold', 'cool'], r15: 'only' }),
+  o('ビキニ', 'a bikini', { temps: ['warm', 'hot'], r15w: 12, swim: true, needs: ['beach', 'pool'], r15: 'only' }),
+  o('ワンピース水着', 'a one-piece swimsuit', { temps: ['warm', 'hot'], r15w: 12, swim: true, needs: ['beach', 'pool'], r15: 'only' }),
+  o('ハイカットのワンピース水着', 'a high-cut one-piece swimsuit', { temps: ['warm', 'hot'], r15w: 12, swim: true, needs: ['beach', 'pool'], r15: 'only' }),
+  o('彼シャツ（大きめシャツ一枚）', 'only an oversized men\'s button-up shirt worn as a dress', { homey: true, needs: ['home', 'hotel'], avoid: ['pool'], r15: 'only' }),
+  o('バスローブ', 'a fluffy white bathrobe', { homey: true, needs: ['home', 'hotel'], avoid: ['pool'], r15: 'only' }),
+  o('サテンのパジャマ', 'silky satin pajamas', { homey: true, needs: ['home', 'hotel'], avoid: ['pool'], r15: 'only' }),
 ];
 DATA.outer = [
-  o('なし', 'no outerwear', { none: true, temps: NOT_COLD, w: 2.5 }),
+  o('なし', 'no outerwear', { none: true, temps: NOT_COLD, w: 2.5, r15w: 3 }),
   o('デニムジャケット', 'a denim jacket', { temps: ['cool', 'mild'] }), o('テーラードジャケット', 'a tailored blazer', { temps: ['cool', 'mild'] }),
   o('トレンチコート', 'a trench coat', { temps: ['cool', 'mild'] }), o('チェスターコート', 'a long wool Chesterfield coat', { temps: ['cold', 'cool'], heavy: true }),
   o('ダウンジャケット', 'a puffer jacket', { temps: ['cold'], heavy: true }), o('ボアジャケット', 'a fluffy fleece boa jacket', { temps: ['cold', 'cool'], heavy: true }),
@@ -368,7 +394,7 @@ DATA.shoes = [
   o('キトゥンヒール', 'kitten heels', { avoid: ['home', 'rough', 'snow'] }), o('コルクサンダル', 'cork footbed sandals', { temps: ['warm', 'hot'], avoid: ['home', 'snow'] }),
   o('レインブーツ', 'rain boots', { wx: ['rain', 'wet'], avoid: ['home', 'formal'] }), o('ランニングシューズ', 'running shoes', { avoid: ['home', 'formal'] }),
   o('下駄', 'wooden geta sandals', { geta: true, avoid: ['home', 'snow'] }),
-  o('素足', 'barefoot', { indoor: true, needs: ['home', 'beach', 'hotel', 'lie'] }),
+  o('素足', 'barefoot', { indoor: true, needs: ['home', 'beach', 'hotel', 'lie', 'pool'] }),
   o('靴下のみ', 'just socks, no shoes', { indoor: true, needs: ['home', 'hotel'] }),
   o('ルームスリッパ', 'soft house slippers', { indoor: true, needs: ['home', 'hotel'] }),
 ];
@@ -454,15 +480,22 @@ DATA.poseType = [
   P('片膝をつく', 'kneeling on one knee', 'ひざまずく', 'kneel'),
   P('芝生に寝転ぶ', 'lying on her back on the ground', '寝そべる', 'lie', { needs: ['lie'], avoid: ['in'] }),
   P('ベッドでうつ伏せ', 'lying on her stomach on a bed, propped on her elbows', '寝そべる', 'lie', { needs: ['bed'], hands: 2 }),
-  P('ソファでくつろぐ', 'lounging across a sofa', '寝そべる', 'lie', { needs: ['sofa'] }),
+  P('ソファでくつろぐ', 'lounging across a sofa', '寝そべる', 'lie', { needs: ['sofa'], r15: true }),
+  P('ベッドの端に腰掛ける', 'sitting on the edge of a bed', '座る', 'sit', { needs: ['bed'], r15: 'only' }),
+  P('プールサイドに腰掛け足を水に', 'sitting at the pool edge with her feet in the water', '座る', 'sit', { needs: ['pool'], r15: 'only' }),
+  P('水に腰まで浸かる', 'standing waist-deep in the water', '立つ', 'stand', { needs: ['pool', 'beach'], swimOnly: true, temps: ['warm', 'hot'], r15: 'only' }),
+  P('窓辺にもたれる', 'leaning against the window frame', 'もたれる', 'stand', { needs: ['window'], r15: 'only' }),
+  P('壁にもたれて顔を上げる', 'leaning back against a wall with her head tilted back', 'もたれる', 'stand', { needs: ['wall', 'in'], r15: 'only' }),
+  P('ソファに背をあずけて見上げる', 'sinking back into a sofa, looking up', '寝そべる', 'lie', { needs: ['sofa'], r15: 'only' }),
+  P('ビーチチェアに寝そべる', 'reclining on a sun lounger', '寝そべる', 'lie', { needs: ['pool', 'beach'], r15: 'only' }),
 ];
 DATA.torso = [
-  o('体と顔が同じ方向', 'torso and head facing the same direction'), o('上半身をカメラ側にひねる', 'upper body twisted toward the camera', { twistCam: true }),
+  o('体と顔が同じ方向', 'torso and head facing the same direction'), o('上半身をカメラ側にひねる', 'upper body twisted toward the camera', { twistCam: true, r15: true }),
   o('上半身をカメラから背ける', 'torso twisted away from the camera'), o('体はそのまま顔だけ横へ', 'body still, head turned to the side'),
-  o('首を傾げる', 'head tilted to one side'), o('肩の力を抜く', 'shoulders dropped and relaxed'), o('胸を張る', 'chest open, upright posture'),
-  o('背中を少し丸める', 'back slightly rounded'), o('片方の肩を上げる', 'one shoulder raised'), o('上体を後ろへ反らす', 'leaning back slightly'),
+  o('首を傾げる', 'head tilted to one side', { r15: true }), o('肩の力を抜く', 'shoulders dropped and relaxed'), o('胸を張る', 'chest open, upright posture'),
+  o('背中を少し丸める', 'back slightly rounded'), o('片方の肩を上げる', 'one shoulder raised'), o('上体を後ろへ反らす', 'leaning back slightly', { r15: true }),
   o('上体を前へ傾ける', 'leaning forward slightly'), o('顎を引く', 'chin tucked down'), o('顎を上げる', 'chin raised'),
-  o('腰を横に突き出す', 'hip pushed out to one side', { pos: ['stand'] }),
+  o('腰を横に突き出す', 'hip pushed out to one side', { pos: ['stand'], r15: true }),
 ];
 const ST = ['stand'], SI = ['sit'], WA = ['walk'], CR = ['crouch'], KN = ['kneel'], LI = ['lie'], BE = ['bend'];
 DATA.arms = [
@@ -470,17 +503,17 @@ DATA.arms = [
   o('両手をポケットに', 'both hands in her pockets', { k: 'two', pos: ST.concat(WA) }),
   o('腕を組む', 'arms crossed', { k: 'two', pos: ST.concat(SI) }),
   o('後ろで手を組む', 'hands clasped behind her back', { k: 'two', pos: ST.concat(WA, BE) }),
-  o('両手で髪をかき上げる', 'running both hands through her hair', { k: 'two' }),
+  o('両手で髪をかき上げる', 'running both hands through her hair', { k: 'two', r15: true }),
   o('両手で頬を包む', 'hands cupping her cheeks', { k: 'two', pos: SI.concat(CR, LI, KN, ST) }),
-  o('両手を頭の後ろに', 'hands behind her head', { k: 'two', pos: ST.concat(SI, LI) }),
-  o('伸びをする', 'stretching both arms overhead', { k: 'two', pos: ST.concat(SI) }),
+  o('両手を頭の後ろに', 'hands behind her head', { k: 'two', pos: ST.concat(SI, LI), r15: true }),
+  o('伸びをする', 'stretching both arms overhead', { k: 'two', pos: ST.concat(SI), r15: true }),
   o('両手で裾をつまむ', 'lightly holding the hem of her clothes with both hands', { k: 'two', pos: ST.concat(SI, KN) }),
   o('両手を膝に置く', 'both hands resting on her knees', { k: 'two', pos: SI.concat(CR, BE, KN) }),
   o('両手を後ろについて支える', 'leaning back on both hands', { k: 'two', pos: SI }),
-  o('片手で髪を耳にかける', 'one hand tucking her hair behind her ear', { k: 'one' }),
+  o('片手で髪を耳にかける', 'one hand tucking her hair behind her ear', { k: 'one', r15: true }),
   o('片手をポケットに', 'one hand in her pocket', { k: 'one', pos: ST.concat(WA, BE) }),
   o('片手を腰に', 'one hand on her hip', { k: 'one', pos: ST.concat(WA) }),
-  o('片手で首元に触れる', 'one hand touching her neck and collarbone', { k: 'one' }),
+  o('片手で首元に触れる', 'one hand touching her neck and collarbone', { k: 'one', r15: true }),
   o('片手で頬杖', 'chin resting on one hand', { k: 'one', pos: SI.concat(LI, CR) }),
   o('片手を軽く振る', 'waving lightly with one hand', { k: 'one' }),
   o('風になびく髪を押さえる', 'holding down her windblown hair with one hand', { k: 'one' }),
@@ -648,16 +681,21 @@ DATA.gaze = [
   o('窓の外を見る', 'looking out the window', { needs: ['window'] }),
 ];
 DATA.expression = [
-  o('自然な笑顔', 'a natural smile'), o('歯を見せて笑う', 'a wide smile showing her teeth'), o('口を閉じた微笑み', 'a subtle closed-lip smile'),
-  o('無表情', 'a neutral, expressionless face'), o('物憂げ', 'a pensive, wistful look'), o('真剣', 'a focused, serious expression'),
+  o('自然な笑顔', 'a natural smile'), o('歯を見せて笑う', 'a wide smile showing her teeth'), o('口を閉じた微笑み', 'a subtle closed-lip smile', { r15: true }),
+  o('無表情', 'a neutral, expressionless face'), o('物憂げ', 'a pensive, wistful look', { r15: true }), o('真剣', 'a focused, serious expression'),
   o('驚き', 'a surprised look with raised eyebrows'), o('はにかみ', 'a shy, bashful smile'), o('いたずらっぽい', 'a playful smirk'),
   o('眠そう', 'a sleepy, drowsy expression'), o('ふくれっ面', 'a little pout'), o('目を細めて大笑い', 'mid-laugh with her eyes squeezed shut'),
   o('穏やか', 'a calm, serene expression'), o('少し不機嫌', 'a slightly annoyed look'), o('考えごと', 'lost in thought'),
   o('話している途中', 'mid-sentence, mouth slightly open'), o('まぶしそう', 'squinting in the bright light', { wx: ['sun', 'snowground'] }),
-  o('ほっとした顔', 'a relieved, softened expression'), o('自信に満ちた', 'a confident, self-assured look'), o('少し寂しげ', 'a slightly lonely expression'),
+  o('ほっとした顔', 'a relieved, softened expression'), o('自信に満ちた', 'a confident, self-assured look', { r15: true }), o('少し寂しげ', 'a slightly lonely expression'),
+  o('色っぽい流し目', 'a sultry sidelong look', { r15: 'only' }),
+  o('誘うような微笑み', 'an alluring half-smile', { r15: 'only' }),
+  o('唇を少し開く', 'lips slightly parted', { r15: 'only' }),
+  o('とろんとした目', 'heavy-lidded, dreamy eyes', { r15: 'only' }),
+  o('挑発的な視線', 'a confident, teasing gaze', { r15: 'only' }),
 ];
 DATA.relation = [
-  o('通りすがりのスナップ', 'a street snapshot by a stranger'), o('親しい友人', 'taken by a close friend'), o('恋人', 'taken by her partner, intimate and relaxed'),
+  o('通りすがりのスナップ', 'a street snapshot by a stranger'), o('親しい友人', 'taken by a close friend'), o('恋人', 'taken by her partner, intimate and relaxed', { r15: true }),
   o('家族', 'taken by a family member'), o('職場の同僚', 'taken by a coworker'), o('プロのカメラマン', 'shot by a professional photographer on assignment'),
   o('初対面の作品撮り', 'a first-time photo session with a photographer she just met'), o('旅の同行者', 'taken by a travel companion'),
   o('三脚でセルフタイマー', 'a self-timer shot from a tripod', { timer: true }),
@@ -669,6 +707,9 @@ DATA.mood = [
   o('Y2K', 'Y2K-era snapshot aesthetic'), o('ストリートフォト', 'raw street photography'), o('日記のような生活感', 'intimate diary-like everyday moment'),
   o('ミニマル', 'minimal and calm'), o('ハイコントラスト白黒', 'high-contrast black and white'), o('色褪せた写真', 'faded, washed-out colors'),
   o('ビビッド', 'vivid saturated colors'),
+  o('色っぽく親密', 'sensual and intimate', { r15: 'only' }),
+  o('グラビア風', 'Japanese gravure-style glamour', { r15: 'only' }),
+  o('夜の妖艶さ', 'sultry late-night glamour', { r15: 'only' }),
 ];
 
 /* ================= 項目定義 ================= */
@@ -865,8 +906,38 @@ C(['gaze', 'location'], s => !s.gaze.needs || anyIn(s.gaze.needs, s.location.tag
 C(['relation', 'awareness'], s => !(s.relation.timer && ['気づいていない', '今まさに気づいた', '撮影者と会話中'].includes(s.awareness.id)));
 C(['relation', 'distance'], s => !(s.relation.timer && s.distance.m > 11));
 
-/* 撮影モード（スマホスナップで統一） */
-const MODE = { snap: true };
+/* 撮影モード（スマホスナップで統一 / R-15） */
+const MODE = { snap: true, r15: true };
+const R15_BOOST = 5;
+/* 基本の重み。R-15モードでは色っぽい選択肢を出やすくする */
+const baseWeight = o => (o.w === undefined ? 1 : o.w) * (MODE.r15 ? (o.r15w || (o.r15 ? R15_BOOST : 1)) : 1);
+/* R-15専用の選択肢は通常モードでは出さない */
+FIELDS.forEach(f => C([f.key], s => !s[f.key] || s[f.key].r15 !== 'only' || MODE.r15));
+/* 水着・部屋着まわりの整合 */
+const SWIM_SHOES = ['素足', 'フラットサンダル', 'コルクサンダル'];
+C(['dress', 'shoes'], s => {
+  if (!s.dress) return true;
+  if (s.dress.swim) return SWIM_SHOES.includes(s.shoes.id);
+  if (s.dress.homey) return !!s.shoes.indoor;
+  return true;
+});
+C(['dress', 'outer'], s => {
+  if (!s.dress) return true;
+  if (s.dress.swim) return s.outer.none || s.outer.id === 'シアーシャツの羽織り';
+  if (s.dress.homey) return s.outer.none;
+  return true;
+});
+C(['dress', 'bag'], s => {
+  if (!s.dress) return true;
+  if (s.dress.swim) return s.bag.none || ['かごバッグ', 'キャンバストート'].includes(s.bag.id);
+  if (s.dress.homey) return s.bag.none;
+  return true;
+});
+C(['dress', 'material'], s => !(s.dress && s.dress.swim) || ['ナイロン', 'ジャージー', 'かぎ編み', 'サテン'].includes(s.material.id));
+C(['poseType', 'dress'], s => !s.poseType.swimOnly || !!(s.dress && s.dress.swim));
+/* R-15モードのプールでは水着 */
+C(['location', 'outfitStyle', 'dress'], s => !(MODE.r15 && s.location.tags.includes('pool'))
+  || (s.outfitStyle.id === 'ワンピース・オールインワン' && !!(s.dress && s.dress.swim)));
 const SNAP_NG = {
   relation: ['プロのカメラマン', '初対面の作品撮り'],
   mood: ['ファッションエディトリアル'],
